@@ -157,6 +157,14 @@ assert.equal(TidalMarket.parse({},now).quote,null)
   const withdrawalBackup=extract(gone,goneBars,now)
   assert.deepEqual(withdrawalBackup,omitted)
 
+  let attempts=0
+  const retried=await loadTidalMarket({now,fetchImpl:async url=>{
+    if(url!==TidalMarket.sources.market)return {ok:false}
+    if(++attempts===1)throw Error('interrupted first load')
+    return {ok:true,json:market}
+  }})
+  assert.equal(attempts,2)
+  assert.equal(retried.common.length,4)
   const controller=new AbortController()
   controller.abort()
   await assert.rejects(loadTidalMarket({now,signal:controller.signal,fetchImpl:async()=>({ok:false})}))

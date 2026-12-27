@@ -289,7 +289,7 @@ const TidalMarket=(()=>{
     const stop=()=>controller.abort()
     if(signal?.aborted)stop()
     signal?.addEventListener('abort',stop,{once:true})
-    const timer=setTimeout(stop,api?4300:6500)
+    const timer=setTimeout(stop,url===sources.market?15000:api?4300:6500)
     try{
       const response=await fetcher(url,{signal:controller.signal,credentials:'omit',referrerPolicy:'no-referrer',
         cache:'no-cache',redirect:'error',headers:api?{Accept:'application/vnd.github.raw+json'}:{}})
@@ -302,7 +302,9 @@ const TidalMarket=(()=>{
     const stampNow=now??Date.now()
     const get=(url,api=false)=>fetchJSON(fetchImpl,url,signal,api)
     const raw=(name,minutes)=>get(sources[name]+'?v='+Math.floor(stampNow/(60000*minutes)))
-    const market=get(sources.market)
+    // The multi-asset close snapshot is much larger than a single quote.
+    // Retry transport failures once. Do not retry records rejected by parse().
+    const market=get(sources.market).then(data=>data||signal?.aborted?data:get(sources.market))
     const quotes=raw('board',1).then(async board=>{
       const row=board?.rows?.NVDA
       const detail=(!row||board.version!==2)&&!signal?.aborted?await get(sources.detail):null

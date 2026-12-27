@@ -101,7 +101,8 @@ assert.equal(TidalMarket.parse({},now).quote,null)
     if(url.startsWith('https://api.github.com/'))return {ok:true,json:history}
     return {ok:false}
   }})
-  assert.equal(calls.length,5)
+  assert.equal(calls.length,6)
+  assert(calls.includes("data/iex.json"))
   assert.equal(actual.quote.price,105)
   assert.equal(actual.bars.length,1)
   assert.equal(actual.common.length,4)
@@ -109,6 +110,53 @@ assert.equal(TidalMarket.parse({},now).quote,null)
   assert.equal(down.quote.price,104)
   assert.equal(down.bars.length,0)
   assert.equal(down.stale,false)
+  const {extract}=require('../scripts/prepare-iex.cjs')
+  const rawBoard=board(),rawHistory=history()
+  for(const symbol of ['AMD','TSM','MU'])rawBoard.rows[symbol]={generatedAt:stamp,quote:{...quote(),symbol}}
+  rawBoard.rows.NVDA.quote.privateNote='never output'
+  rawHistory.windows['1Y'].bars[0].extra='never output'
+  const backup=extract(rawBoard,rawHistory,now)
+  assert(!JSON.stringify(backup).includes('never output'))
+  assert.equal(Object.keys(backup.quotes).length,4)
+  assert.equal(backup.candles.rows.length,1)
+  assert.throws(()=>TidalMarket.verifyBackup({...backup,extra:'bad'},now))
+  const recover=(copy,boardData=null,historyData=null,t=now)=>loadTidalMarket({now:t,fetchImpl:async(url)=>{
+    const data=url===TidalMarket.sources.market?market():url==='data/iex.json'?copy:
+      url.startsWith(TidalMarket.sources.board)?boardData:url.startsWith(TidalMarket.sources.history)?historyData:null
+    return data?{ok:true,json:()=>data}:{ok:false}
+  }})
+  const restored=await recover(backup,null,null,now+3600000)
+  assert.equal(restored.quote.price,105)
+  assert.equal(restored.quote.backup,true)
+  assert.equal(restored.quote.stale,true)
+  assert.equal(restored.quote.time,quote().eventTime)
+  assert.equal(restored.peers.length,3)
+  assert.deepEqual(restored.bars,good.bars)
+  const bad=structuredClone(backup)
+  bad.candles.rows[0][3]=999
+  assert.equal((await recover(bad)).bars.length,0)
+  const badQuote=structuredClone(backup)
+  badQuote.quotes.NVDA.trade.seen='2027-01-01T00:00:00Z'
+  assert.throws(()=>TidalMarket.verifyBackup(badQuote,now))
+  const omitted=structuredClone(backup)
+  omitted.quotes.NVDA.trade=null
+  omitted.candles={at:stamp,rows:null}
+  const direct=await recover(omitted,rawBoard,rawHistory)
+  assert.equal(direct.quote.source,'Alpaca · IEX')
+  assert.deepEqual(direct.bars,good.bars)
+  const gone=structuredClone(rawBoard),goneBars=structuredClone(rawHistory)
+  gone.rows.NVDA.quote=null
+  goneBars.windows['1Y']=null
+  const denied=await recover(backup,gone,goneBars)
+  assert.equal(denied.quote.source,'Yahoo Finance')
+  assert.equal(denied.bars.length,0)
+  assert(denied.issues.join(' ').includes('撤销'))
+  const later=await recover(backup)
+  assert.equal(later.quote.source,'Yahoo Finance')
+  assert.equal(later.bars.length,0)
+  const withdrawalBackup=extract(gone,goneBars,now)
+  assert.deepEqual(withdrawalBackup,omitted)
+
   const controller=new AbortController()
   controller.abort()
   await assert.rejects(loadTidalMarket({now,signal:controller.signal,fetchImpl:async()=>({ok:false})}))

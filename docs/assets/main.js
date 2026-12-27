@@ -6,24 +6,24 @@ function render(y=0){
  $('app').innerHTML=LIVE?liveShell():S.page==='replay'?replay(eventBy(S.id)):nav()+'<div id="shell">'+topbar()+'<main class="page-'+S.page+'">'+(S.page==='home'?home():page())+'</main></div>'+bottomNav()
  icons();mount();scrollTo(0,y)
 }
-const replace=()=>{S.scroll=scrollY;history.replaceState(S,'')}
+const replace=()=>{if(LIVE)rememberClose();S.scroll=scrollY;history.replaceState(S,'')}
 function change(update){Object.assign(S,update);replace();render(S.scroll)}
 function go(page,id=0,patch={}){
  hideModal();replace()
  S={...defaults,page,id,mode:S.mode,depth:(S.depth||0)+1,zoom:{},filters:{},...(page==='review'?{horizon:+id}:{}),...patch}
- history.pushState(S,'');render()
+ if(LIVE)rememberClose();history.pushState(S,'',LIVE?location.pathname+location.search+(page==='live'?'':'#'+page):undefined);render()
  if(page==='calendar'&&id)document.querySelectorAll('.full')[id]?.scrollIntoView({block:'center'})
 }
 function back(){if(modal)hideModal();else if(S.depth)history.back();else go(LIVE?'live':'home')}
 history.scrollRestoration='manual'
-addEventListener('popstate',e=>{hideModal();S={...defaults,...(e.state||{})};render(S.scroll)})
+addEventListener('popstate',e=>{hideModal();S={...defaults,...(e.state||{})};if(LIVE)restoreClose();render(S.scroll)})
 function results(v){
  let t=v.trim().toLowerCase(),match=(...a)=>a.join(' ').toLowerCase().includes(t)
  let html=quotes.filter(q=>match(q.code,q.name,q.cn,q.sector)).map(q=>`<div class="linebtn">${btn('symbol:'+q.code,'<b>'+q.code+'</b>　'+q.cn+'<span class="end '+dir(q.pct)+'">'+fmt(q.price)+'　'+signed(q.pct)+'%</span>','wide')}${star(q.code)}</div>`).join('')
  if(t)html+=DIM.map((name,i)=>match(name,...FIELDS[i])?btn('go:dim:'+i,ic(GLYPH[group(i)])+name+'<small class="end">'+CATS[group(i)]+'</small>','linebtn'):'').join('')+EVENTS.filter(x=>match(x.title,x.fact)).map(e=>btn('go:event:'+e.id,e.title+arrow,'linebtn')).join('')
  $('results').innerHTML=html||empty('没有匹配结果','请尝试 NVDA、毛利率或 H20');icons()
 }
-function hideModal(){if(modal){$('dialog').close();modal='';$('dialog').innerHTML=''}}
+function hideModal(){if(modal){$('dialog').close();modal='';$('dialog').innerHTML='';if(LIVE&&desk.pending){desk.pending=false;queueMicrotask(refreshView)}}}
 function showModal(type){
  hideModal();modal=type
  let content=type==='search'?`<input class="wide" type="search" id="find" placeholder="搜索标的、指标或事件" aria-label="搜索标的、指标或事件" autocomplete="off"><div id="results"></div>`:type==='settings'?`<div class="config">${[['主题','theme',light?'浅色':'深色'],['涨跌颜色','color',red?'红涨绿跌':'绿涨红跌'],['首页方案','about',modes['ABC'.indexOf(S.mode)]]].map(([t,a,v])=>btn(a,t+'<span class="end">'+v+'</span>'+arrow,'linebtn')).join('')}<p>方向标签使用文字辅助识别。研究分类的颜色固定。偏好保存在当前浏览器。</p>${btn('go:sources','数据与来源'+arrow,'linebtn')}</div>`:

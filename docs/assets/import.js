@@ -1,6 +1,6 @@
 // The imported time series is a complete, separate dataset. Do not fill missing
 // rows or events with observations from the built-in historical snapshot.
-function parseDailyCsv(text) {
+function parseDailyCsv(text,latestClose=null) {
   const header = 'date,open,high,low,close,volume,sox,ixic,event,source'
   const fail = (line, reason) => { throw new Error('第 ' + line + ' 行，' + reason) }
   if (typeof text !== 'string') fail(1, '请选择 UTF-8 编码的 CSV 文件。')
@@ -69,7 +69,7 @@ function parseDailyCsv(text) {
         new Date(ms).toISOString().slice(0, 10) !== date)
       fail(line, 'date 必须是有效日期，格式为 YYYY-MM-DD。')
     if ([0, 6].includes(new Date(ms).getUTCDay())) fail(line, '日期是周末，请仅提供交易日。')
-    if (date > today || (date === today && Number(et.hour) < 16))
+    if (date > today || (latestClose ? date > latestClose : date === today && Number(et.hour) < 16))
       fail(line, '请仅导入纽约时间 16:00 已收盘的日线。')
     if (previous !== undefined && ms <= previous) fail(line, '日期重复或乱序，请按交易日从早到晚排列。')
     if (previous !== undefined && ms - previous > 5 * 86400000)

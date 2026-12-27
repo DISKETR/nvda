@@ -108,8 +108,8 @@ const dailySet=src=>src.data.map((r,i)=>buildDailyBias(src,i))
 const archiveDays=dailySet(HIST)
 const lastBias=archiveDays.at(-1)
 const biasVersion='收盘规则 1.0'
-function customSeries(text){
- const raw=parseDailyCsv(text)
+function customSeries(text,latestClose){
+ const raw=parseDailyCsv(text,latestClose)
  const biases=dailySet(raw)
  return {raw,biases,text}
 }

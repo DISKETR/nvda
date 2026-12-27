@@ -16,3 +16,21 @@
 
 使用 Python 3 在仓库根目录运行 `python3 -m http.server 8080 --directory docs`，打开 http://localhost:8080/ 。前端无需打包。公开行情与新闻需要网络。第三方组件声明见 [licenses](licenses/)。
 
+
+## 更新与验证
+
+- GitHub Pages 通过 `.github/workflows/pages.yml` 发布 `docs/`。推送主干、手动运行和计划任务都会检查同步日线。常规时间为 UTC 周一至周五 22:23，次日 00:31 复查。计划运行时间可能延后。
+- 收盘任务只写发布产物和缓存，主干保留首版数据。先检查缓存及上次线上日期，拒绝使用较旧的数据替换。日线获取失败时计划任务中止发布，代码更新仍允许带上次核验的日线发布。请以网站显示日期为准。
+- 客户端直接请求潮汐公开新闻及市场快照。原站 IEX 分支直连故障时可使用本站生成的字段白名单备份，备份带原始时间，缺档时回退常规收盘或显示不可用。断网或休市时没有实时推送。
+- 交易日历沿用原站的交易所例外日期，覆盖到 2028 年底，后续应滚动维护。针对行情源变动，禁止用不完整的盘中记录填充收盘数据。
+- 运行环境为 Node.js 22、Python 3.9+ 和系统时区数据。前端及基础测试无第三方依赖。浏览器交互测试另需本机安装 Playwright 和 Chromium。
+
+```sh
+for t in tests/*-test.cjs tests/public-data.cjs; do node "$t" || exit 1; done
+python3 -m unittest discover -s scripts -p 'test_refresh.py'
+python3 scripts/refresh.py --output docs/data/daily.csv
+node scripts/prepare-iex.cjs
+```
+
+日期使用美国东部时间。选择 [每日研判](https://disketr.github.io/nvda/#daily)、[新闻](https://disketr.github.io/nvda/#wire)、[行情](https://disketr.github.io/nvda/#tape)、[逐日验证](https://disketr.github.io/nvda/#journal) 或 [数据与来源](https://disketr.github.io/nvda/#proof) 可直接定位模块。
+

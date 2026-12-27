@@ -13,7 +13,7 @@ const safeFmt=(v,n=2)=>Number.isFinite(v)?fmt(v,n):'—'
 const netNav=[['live','layout-dashboard','研究总览'],['daily','compass','每日研判'],['tape','chart-candlestick','行情与同业'],['wire','newspaper','新闻与事件'],['journal','history','逐日验证'],['proof','database','数据与来源']]
 function liveNav(){
  const navButton=([k,g,t])=>btn('go:'+k,ic(g,18)+'<span>'+t+'</span>','navitem '+(S.page===k?'active':''),t)
- const list=desk.m?.peers||[]
+ const list=['daily','journal'].includes(S.page)?[]:desk.m?.peers||[]
  return `<aside class="rail">${btn('go:live',logo+'<span>潮汐 <strong>Tidal Macro</strong></span>','brand','研究总览')}
  <div class="railflow"><div class="navlabel">英伟达研究</div>${netNav.map(navButton).join('')}
  <div class="navlabel">专题与验证</div>
@@ -24,7 +24,7 @@ function liveNav(){
 function liveTop(){
  const back=S.page==='live'?ib('collapse','panel-left','折叠导航','noMobile')+btn('go:live',logo,'mobilebrand','潮汐'):ib('back','arrow-left','返回')
  return `<header class="liveTop"><div class="crumb">${back}${btn('go:live','NVDA','liveCrumb')}<span>/</span><b>${LIVE_NAMES[S.page]}</b></div>
- <div class="righttools">${navURL(archiveURL,'book-open-text','历史案例','modebtn')}<span class="noMobile muted">${desk.checking?'正在核对来源':desk.loaded?'更新于 '+etStamp(desk.loaded):'载入数据'}</span>
+ <div class="righttools">${navURL(archiveURL,'book-open-text','历史案例','modebtn')}<span class="noMobile muted">${desk.checking?'正在核对来源':desk.loaded?'上次检查 '+etStamp(desk.loaded):'载入数据'}</span>
  ${ib('refreshDesk','refresh-cw','重新加载公开数据',desk.checking?'spinning':'')+ib('theme',light?'moon':'sun','切换主题')}</div></header>`
 }
 function liveShell(){
@@ -61,7 +61,7 @@ function publicSummary(){
  <div class="twocol"><h2>${ic('compass',18)} 收盘研判 <small>1–5 日</small></h2>${more('go:daily','查看依据')}</div>
  <div class="b-lead">${btn('go:daily',`<strong class="${dailyTone(b.dir)}">${ic(biasMark(b),23)}${b.name}</strong><b>${b.action}</b>`,'biasTitle')}<small>${biasChange(b,synced.biases)}　·　${b.date}</small></div>
  <div class="b-points">
- ${[['依据','teal',b.why],['条件','blue',b.reason],['失效','gold',b.dir?b.invalid+'，原判断失效。':'尚未确立方向，暂不设失效位。']].map(([t,c,s])=>btn('go:daily',label(t,c)+'<span>'+s+'</span>'+arrow,'b-line')).join('')}
+ ${[['依据','teal',b.why],['条件','blue',b.action.startsWith('等待放量')?'收盘'+(b.dir>0?'高于 $'+fmt(b.upper):'低于 $'+fmt(b.lower))+'，且量比至少为 1。':b.reason],['失效','gold',b.dir?b.invalid+'，原判断失效。':'尚未确立方向，暂不设失效位。']].map(([t,c,s])=>btn('go:daily',label(t,c)+'<span>'+s+'</span>'+arrow,'b-line')).join('')}
  </div><div class="b-foot">${btn('go:journal',ic('history',15)+' 逐日验证','more')}<a href="${auditURL}" class="more">价格规则 · 优势未证实 ${arrow}</a></div></section>`
 }
 function mainQuote(b){
@@ -81,7 +81,7 @@ function liveChart(){
  const plot=lens?dataChart('publicChart',days,[['NVDA',relative('NVDA'),'teal','area'],['费半',relative('SOX'),'blue'],['纳指',relative('IXIC'),'violet']],'%',258,'',dateClick):
  chartBox('publicChart',258,()=>{const u=css('up'),d=css('down')
  return {opt:{grid:[{left:5,right:54,top:12,height:'64%'},{left:5,right:54,top:'79%',height:'11%'}],
- axisPointer:{link:[{xAxisIndex:'all'}]},xAxis:[{...xbase(days),axisLabel:{show:false}},{...xbase(days),gridIndex:1}],yAxis:[ybase(true),{...ybase(true),gridIndex:1,axisLabel:{show:false},splitLine:{show:false}}],
+ axisPointer:{link:[{xAxisIndex:'all'}]},xAxis:[{...xbase(days),axisLabel:{show:false}},{...xbase(days),axisLabel:{...xbase(days).axisLabel,showMinLabel:false},gridIndex:1}],yAxis:[ybase(true),{...ybase(true),gridIndex:1,axisLabel:{show:false},splitLine:{show:false}}],
  series:[{type:'candlestick',name:'NVDA',data:rows.map(r=>r.slice(1,5)),itemStyle:{color:u,color0:d,borderColor:u,borderColor0:d},tooltip:{formatter:undefined},barMaxWidth:16},
  ...['ma5','ma20'].map((k,j)=>({type:'line',showSymbol:false,lineStyle:{width:1.4},itemStyle:{color:css(j?'violet':'gold')},name:k.toUpperCase(),data:line(seq,k)})),
  {type:'bar',xAxisIndex:1,yAxisIndex:1,name:'成交量 / 万股',data:seq.map(b=>({value:Math.round(b.vol/1e4),itemStyle:{color:(b.c>=b.o?u:d)+'99'}}))}]},click:p=>dateClick(p.dataIndex)}})
@@ -110,11 +110,11 @@ function wirePage(){
 }
 function deskCards(b){
  const m=desk.m,n=desk.n,a=n?.financial,fx=a?.facts
- const soxx=m?.benchmarks?.SOXX||[],snap=m?.common?.at(-1)
+ const soxx=m?.benchmarks?.SOXX||[]
  const changes=soxx.length>=2?deltaPct(soxx.at(-1)[1],soxx.at(-2)[1]):null
  const media=n?.live?.events?.length||0
  const data=[
- ['经营基本面','building-2','teal',fx?'FY27 Q3 · 季度营收':'财务背景待核对',fx?fmt(fx.revenueM/100):'—',fx?'亿美元':'',fx?'同比 '+signedRate(fx.yoyPct):'暂未载入',fx?etStamp(a.iso).slice(0,10):'','financial'],
+ ['经营基本面','building-2','teal',a?fiscalPeriod(a)+' · 季度营收':'财务背景待核对',Number.isFinite(fx?.revenueM)?fmt(fx.revenueM/100):'—',Number.isFinite(fx?.revenueM)?'亿美元':'',Number.isFinite(fx?.yoyPct)?'同比 '+signedRate(fx.yoyPct):'待核对',a?etStamp(a.iso).slice(0,10):'','financial'],
  ['板块环境','chart-no-axes-combined','blue','半导体 ETF · SOXX',safeFmt(soxx.at(-1)?.[1]),'USD',signedRate(changes),soxx.at(-1)?.[0]||'','go:tape'],
  ['相对强弱','chart-candlestick','violet','对费半指数 · SOX',b?signed(b.exSOX):'—','pp',b?'对纳指 '+signed(b.exIX)+' pp':'暂无收盘',b?.date||'','go:daily'],
  ['事件驱动','zap','gold','近期去重消息',n?.ok?n.events.length:'—','项',n?.ok?'收盘后新增 '+media+' 项':'等待核对',n?.ok?n.activeCount+' 路来源':'','go:wire']]
@@ -135,9 +135,19 @@ function liveHome(){
  (b?'<div class="hero">'+liveChart()+publicSummary()+'</div>':'')+deskCards(b)+
  `<div class="split"><section class="panel">${title('新闻与事件','按美东首发时间排序',more('go:wire','查看全部'))}<div class="feed onlinefeed">${wireRows(desk.n?.events.slice(0,5)||[])}</div></section><div class="stack">${closeInfo()}<section id="reportFacts" class="panel">${financialBox()}</section></div></div>`
 }
+function fiscalPeriod(f){
+ const m=f?.title?.match(/\b(first|second|third|fourth)\s+quarter(?:\s+and)?\s+fiscal(?:\s+year)?\s+(20\d\d)\b/i)
+ if(!m)return '财务公告'
+ return 'FY'+m[2].slice(-2)+' Q'+(1+['first','second','third','fourth'].indexOf(m[1].toLowerCase()))
+}
 function financialBox(){
  const f=desk.n?.financial
- return title('财报背景',f?'FY27 Q3 · '+etStamp(f.iso):'暂无可核对的财报资料')+(f?`<p>季度营收 ${fmt(f.facts.revenueM/100)} 亿美元，同比 ${signedRate(f.facts.yoyPct)}。公司下季收入指引中值 ${fmt(f.facts.outlookM/100)} 亿美元。</p>${ext(f.url,'NVIDIA 公告')}<small>　固定财季，非滚动预测。</small>`:'')
+ if(!f)return title('财报背景','暂无可核对的财报资料')
+ const facts=f.facts||{},lines=[]
+ if(Number.isFinite(facts.revenueM))lines.push('季度营收 '+fmt(facts.revenueM/100)+' 亿美元')
+ if(Number.isFinite(facts.yoyPct))lines.push('营收同比 '+signedRate(facts.yoyPct))
+ if(Number.isFinite(facts.outlookM))lines.push('下季收入指引中值 '+fmt(facts.outlookM/100)+' 亿美元')
+ return title('财报背景',fiscalPeriod(f)+' · '+etStamp(f.iso))+'<p>'+esc(f.title)+'</p><p>'+(lines.length?lines.join('，')+'。':'新公告尚未提取财务数值，请查阅原文。')+'</p>'+ext(f.url,'NVIDIA 公告')+'<small>　以公告所述期间为准。</small>'
 }
 function tapePage(){
  const m=desk.m,b=liveLast(),list=[m?.quote,...(m?.peers||[])].filter(Boolean)
@@ -146,7 +156,7 @@ function tapePage(){
  <section class="panel">${title('独立报价','IEX 与全市场收盘的成交范围不同。较早的报价仅供参考。')}
  ${list.length?table(['标的','美元','涨跌幅','口径','观察时间','来源'],list.map(q=>[esc(q.symbol),fmt(q.price),rateText(q.pct),esc(q.session)+(q.stale?' · 较早报价':''),q.time?etStamp(q.time):esc(q.date),ext(q.url,q.source)])):empty(desk.checking?'正在同步…':'暂时无法核验报价')}</section>
  ${m?.common?.length>20?`<section class="panel">${title('原站收盘对照','最近 21 个共同收盘日 · 相对起始日涨跌 · SOXX 为 ETF')}<div class="chartinfo">${sw('teal','NVDA')+sw('blue','SOXX')+sw('violet','纳指')}</div>${benchmarkPlot(m.common.slice(-21))}</section>`:''}
- ${m?.bars?.length?`<section class="panel">${title('IEX 近期成交','IEX 单一场所 · 未复权 · 不参与收盘研判')}${table(['交易日','开','高','低','收','成交股数'],m.bars.slice(-10).reverse().map(([d,o,c,l,h,v])=>[esc(d),fmt(o),fmt(h),fmt(l),fmt(c),fmt(v,0)]))}</section>`:''}`
+ ${m?.bars?.length?`<section class="panel">${title('IEX 近期成交',(m.historyBackupAt?'原站备份 · ':'')+'IEX 单一场所 · 未复权 · 不参与收盘研判')}${table(['交易日','开','高','低','收','成交股数'],m.bars.slice(-10).reverse().map(([d,o,c,l,h,v])=>[esc(d),fmt(o),fmt(h),fmt(l),fmt(c),fmt(v,0)]))}</section>`:''}`
 }
 function benchmarkPlot(rows){return dataChart('peerTape',rows.map(x=>x.date),['nvda','soxx','ixic'].map((k,i)=>[k.toUpperCase(),rows.map(x=>+deltaPct(x[k],rows[0][k]).toFixed(2)),['teal','blue','violet'][i]]),'%',210)}
 function proofPage(){
@@ -162,30 +172,47 @@ function proofPage(){
  <p><a href="Tidal-NVDA.html">历史工作台</a>　<a href="NVDA-Logic-Audit.html">策略复核</a>　<a href="Tidal-Design.html">设计报告</a></p>
  ${btn('import','导入个人日线','btn')}　${btn('color','切换涨跌颜色','btn')}</section></div>
  <div class="stack"><section class="panel prose">${title('潮汐公开行情',etStamp(m?.asOf))}
- <p>原站快照中的 SOXX 为半导体 ETF，和研判页的费半指数不同。IEX 为单一交易场所，盘前盘后报价可与常规收盘价不同。来源不可用时保留各自的缺档。</p>
+ <p>原站快照中的 SOXX 为半导体 ETF，和研判页的费半指数不同。IEX 为单一交易场所，盘前盘后报价可与常规收盘价不同。直连不可用时尝试带原始时间的公开备份。未能核实时显示常规收盘或缺档。</p>
  ${Object.entries(TidalMarket.sources).map(([k,url])=>ext(url,({market:'市场快照',board:'IEX 报价',detail:'NVDA 报价',history:'IEX 日线'})[k])).join('　')}
  <p class="gold">${esc(m?.issues?.join(' '))}</p></section>
  <section class="panel prose">${title('潮汐公开新闻',etStamp(n?.checked))}<p>${n?.ok?'近期可用 '+n.activeCount+' / '+n.sourceCount+' 路。'+n.candidateCount+' 条候选，窗口内筛选去重后展示 '+n.events.length+' 条。':'暂无核验结果。'}按首发时点整理，可能含后来收录的报道，不作事前回测。</p>
  ${ext(TidalNews.endpoint,'新闻快照')}　${ext('https://github.com/DISKETR/tidal-macro','原项目')}<p class="gold">${esc(n?.issues?.join(' '))}</p></section>
  <section class="panel prose">${financialBox()}</section></div></div>`
 }
+function rememberClose(){
+ if(!['daily','journal'].includes(S.page)||S.localData||!Number.isInteger(S.bi)){delete S.publicDay;return}
+ if(synced)S.publicDay=synced.biases[S.bi]?.date
+}
+function restoreClose(){
+ if(!S.publicDay||!synced||S.localData||!['daily','journal'].includes(S.page))return
+ let i=synced.biases.findIndex(x=>x.date===S.publicDay)
+ if(i<20){S.bFilter=0;i=synced.biases.length-1;toast('原日期已超出可见区间，已切换至最近收盘。')}
+ S.bi=i
+ const list=synced.biases.slice(20).reverse().filter(x=>!S.bFilter||x.dir===[null,1,-1,0,null][S.bFilter])
+ const pos=list.findIndex(x=>x.i===i)
+ if(pos<0){S.bFilter=0;S.bPage=Math.floor((synced.biases.length-1-i)/10)}
+ else S.bPage=Math.floor(pos/10)
+ replace()
+}
 function refreshView(){
- if(!LIVE||modal)return
+ if(!LIVE)return
+ if(modal){desk.pending=true;return}
  if(['daily','journal'].includes(S.page)&&useLocal())return
  render(scrollY)
 }
 async function loadCloses(){
+ const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000)
  try{
-  const response=await fetch('data/daily.csv',{credentials:'omit',cache:'no-cache',redirect:'error'})
+  const response=await fetch('data/daily.csv',{signal:controller.signal,credentials:'omit',cache:'no-cache',redirect:'error'})
   if(!response.ok)throw Error('HTTP')
   const t=await response.text()
   if(t.length>200000)throw Error('size')
-  const next=customSeries(t)
+  const next=customSeries(t,expected())
   if(next.raw.events.length||next.biases.length<200||next.biases.at(-1).date<(liveLast()?.date||''))throw Error('invalid')
   next.raw.public=true
-  synced=next;desk.fail=''
+  synced=next;desk.fail='';restoreClose()
  }catch{desk.fail='同步日线核验未通过。'+(synced?'保留上次有效收盘。':'请稍后重试或使用本地日线。')}
- finally{desk.loading=false;refreshView()}
+ finally{clearTimeout(timer);desk.loading=false;refreshView()}
 }
 async function refreshDesk(){
  if(desk.checking)return
@@ -198,7 +225,14 @@ async function refreshDesk(){
 }
 function startDesk(){
  refreshDesk()
- // Refresh on returning to the tab. Avoid replacing controls during editing.
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&!modal&&Date.now()-Date.parse(desk.loaded)>300000&&S.page==='live')refreshDesk()})
+ let previous=expected()
+ function verifyClock(){
+  if(document.hidden||modal||desk.checking)return
+  const next=expected(),changed=next!==previous
+  previous=next
+  const elapsed=Date.now()-Date.parse(desk.loaded)
+  if(changed||elapsed>900000||expired()&&elapsed>300000)refreshDesk()
+ }
+ setInterval(verifyClock,60000)
+ document.addEventListener('visibilitychange',verifyClock)
 }
-

@@ -180,6 +180,110 @@ const TidalMarket=(()=>{
     if(!quote)issues.push('NVDA 报价未通过核验。')
     return {asOf:good?market.asOf:null,expectedDate,quote,peers,bars,benchmarks,proof,common,stale,issues,sources}
   }
+  // This transport is a compact same-origin copy of previously validated public data.
+  // Validate it again in the browser. No URLs or labels are accepted from the copy.
+  const shape=(x,keys)=>x&&typeof x==='object'&&!Array.isArray(x)&&Object.keys(x).length===keys.length&&keys.every(k=>Object.hasOwn(x,k))
+  function verifyBackup(input,now=Date.now()){
+    valid(shape(input,['version','source','quotes','candles'])&&input.version===1&&input.source===repo)
+    const quotes={},end=lastClose(now),bars=[]
+    if(input.quotes!==null){
+      valid(shape(input.quotes,symbols))
+      for(const symbol of symbols){
+        const row=input.quotes[symbol]
+        valid(shape(row,['at','trade'])&&stamp(row.at)<=now)
+        const t=row.trade
+        if(t===null){quotes[symbol]=null;continue}
+        valid(shape(t,['price','prev','base','date','time','seen','session','stale']))
+        valid(typeof t.session==='string'&&typeof t.stale==='boolean')
+        const change=t.prev===null?null:t.price-t.prev
+        const q=iex(symbol,{generatedAt:row.at,quote:{
+          symbol,source:'alpaca',feed:'iex',currency:'USD',isMock:false,price:t.price,previousClose:t.prev,
+          baselineDate:t.base,change,changePercent:t.prev===null?null:change/t.prev*100,
+          eventTime:t.time,receivedAt:t.seen,tradingDate:t.date,session:t.session,isStale:t.stale,isCached:false
+        }},now,end,sources.board)
+        quotes[symbol]={...q,source:'Alpaca · IEX（备份）',backup:true,publishedAt:row.at}
+      }
+    }
+    const c=input.candles
+    if(c!==null){
+      valid(stamp(c.at)<=now)
+      if(c.rows===null)valid(shape(c,['at','rows']))
+      else{
+        valid(shape(c,['at','asOf','through','rows'])&&stamp(c.asOf)<=stamp(c.at)&&stamp(c.through)<=stamp(c.at))
+        valid(Array.isArray(c.rows)&&c.rows.length<=60)
+        const until=day(Math.min(stamp(c.asOf),stamp(c.through)))
+        let prior=''
+        for(const bar of c.rows){
+          valid(Array.isArray(bar)&&bar.length===7)
+          const [d,o,last,lo,hi,v,observed]=bar
+          valid(sessions.has(d)&&d>prior&&d<until&&stamp(observed)<=stamp(c.asOf)&&day(stamp(observed))>d)
+          valid([o,last,lo,hi].every(price)&&lo<=Math.min(o,last)&&hi>=Math.max(o,last)&&Number.isSafeInteger(v)&&v>=0)
+          bars.push([d,o,last,lo,hi,v])
+          prior=d
+        }
+      }
+    }
+    return {quotes,bars}
+  }
+  // A later network error must not bring a withdrawn quote or history back.
+  // Keep only publication clocks, never prices, across subsequent refreshes.
+  const stops=new Map()
+  function remember(key,at,now){
+    const t=stamp(at)
+    if(t<=now)stops.set(key,Math.max(stops.get(key)||0,t))
+  }
+  function withBackup(result,q,h,copy,now){
+    const {board,detail}=q
+    for(const symbol of symbols){
+      const direct=board?.rows?.[symbol]
+      if(board?.version===2&&direct?.quote===null)remember(symbol,direct.generatedAt,now)
+    }
+    if(detail?.version===1&&detail.symbol==='NVDA'&&detail.quote===null)remember('NVDA',detail.generatedAt,now)
+    if(h?.version===1&&h.symbol==='NVDA'&&(h.windows?.['1Y']===null||h.affectedAt||h.windows?.['1Y']?.historyAffectedTradingDates?.length))remember('history',h.generatedAt,now)
+    if(board?.rows?.NVDA?.quote===null||detail?.quote===null)result.issues.push('原站已撤销 NVDA 的 IEX 报价。')
+    if(h?.windows?.['1Y']===null)result.issues.push('原站已撤销 IEX 日 K。')
+    if(!copy)return result
+    let checked
+    try{checked=verifyBackup(copy,now)}catch{return result}
+    const restored=[]
+    for(const symbol of symbols){
+      if(board||symbol==='NVDA'&&detail)continue
+      const row=copy.quotes?.[symbol]
+      if(!row)continue
+      if(row.trade===null){
+        remember(symbol,row.at,now)
+        result.issues.push(symbol+' 的 IEX 备份报价已撤销。')
+        continue
+      }
+      const t=checked.quotes[symbol],stop=stops.get(symbol)||0
+      if(stamp(row.at)<=stop||stamp(row.trade.seen)<=stop)continue
+      const prior=symbol==='NVDA'?result.quote:result.peers.find(x=>x.symbol===symbol)
+      if(prior&&prior.date>t.date)continue
+      if(symbol==='NVDA'){
+        result.quote=t
+        result.issues=result.issues.filter(x=>x!=='NVDA 报价未通过核验。')
+      }else{
+        result.peers=result.peers.filter(x=>x.symbol!==symbol)
+        result.peers.push(t)
+      }
+      restored.push(symbol)
+    }
+    if(restored.length)result.issues.push(restored.join('、')+' 为潮汐 IEX 公开备份，时间以原始成交为准。')
+    const c=copy.candles
+    if(!h&&c){
+      if(c.rows===null){
+        remember('history',c.at,now)
+        result.issues.push('原站已撤销 IEX 日 K 备份。')
+      }else if(checked.bars.length&&stamp(c.at)>(stops.get('history')||0)){
+        result.bars=checked.bars
+        result.historyBackupAt=c.at
+        result.issues=result.issues.filter(x=>x!=='IEX 日 K 暂不可用。')
+        result.issues.push('潮汐 IEX 日 K 采用公开备份，截至 '+result.bars.at(-1)[0]+'。')
+      }
+    }
+    return result
+  }
+
   async function fetchJSON(fetcher,url,signal,api=false){
     const controller=new AbortController()
     const stop=()=>controller.abort()
@@ -206,10 +310,12 @@ const TidalMarket=(()=>{
     })
     const history=raw('history',15).then(h=>h||signal?.aborted?h:get('https://api.github.com/repos/'+repo+'/contents/NVDA.json?ref=public-history-v1',true))
     const [m,q,h]=await Promise.all([market,quotes,history])
+    const copy=(!h||!q.board)&&!signal?.aborted?await get('data/iex.json'):null
     if(signal?.aborted)throw signal.reason||new Error('已取消加载')
-    return parse({market:m,...q,history:h},now??Date.now())
+    const clock=now??Date.now()
+    return withBackup(parse({market:m,...q,history:h},clock),q,h,copy,clock)
   }
-  return Object.freeze({load,parse,sources,lastClose})
+  return Object.freeze({load,parse,sources,lastClose,verifyBackup})
 })()
 function loadTidalMarket(options){return TidalMarket.load(options)}
 if(typeof module==='object'&&module.exports)module.exports={TidalMarket,loadTidalMarket}

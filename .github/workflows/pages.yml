@@ -64,6 +64,18 @@ jobs:
         with:
           path: .cache/daily.csv
           key: closing-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - name: Prepare verified IEX fallback
+        if: steps.refresh.outputs.publish == 'true'
+        run: node scripts/prepare-iex.cjs || echo '::warning::Keep prior IEX snapshot with original timestamps.'
+      - name: Version static assets
+        if: steps.refresh.outputs.publish == 'true'
+        run: |
+          python3 - <<'PYTHON'
+          import os, pathlib, re
+          for name in ('index.html', 'Tidal-NVDA.html'):
+              page=pathlib.Path('docs', name)
+              page.write_text(re.sub(r'(assets/[a-z.-]+\.(?:css|js))"', r'\g<1>?v='+os.environ['GITHUB_SHA'][:10]+'"', page.read_text()))
+          PYTHON
       - uses: actions/upload-pages-artifact@v3
         if: steps.refresh.outputs.publish == 'true'
         with:

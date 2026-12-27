@@ -1,0 +1,33 @@
+.online.page-live{padding-top:0!important}
+.liveTop .liveCrumb{font-weight:620;color:var(--fg)}
+.liveTop .modebtn svg{color:var(--teal)}
+.liveSummary .namebutton{display:flex;align-items:center}
+.liveSummary .nvidia img{filter:brightness(0) invert(1);width:34px}
+.liveSummary .price div{white-space:nowrap}.online .tstats{gap:clamp(15px,2.5vw,44px)}
+.liveAlert{justify-content:flex-start;text-align:left}.liveAlert .alertText{min-width:0;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;flex:1}
+.liveAlert small{white-space:nowrap}
+.onlinechart .graph{margin-bottom:22px}.onlinechart .plot{min-height:218px}
+.onlinechart .dayfoot{font-size:12px;white-space:normal}
+.onlinechart .point{display:none}
+.liveVal{font-weight:620;font-size:22px}.liveVal small{font-size:12px}.online .cat{width:100%;min-width:0}
+.online .catfoot{margin-top:8px;gap:2px;flex-wrap:wrap}
+.online .catfoot small{font-size:11px}
+.online .cat p{margin:9px 0 12px}
+.siteFoot,.syncWarn{font-size:12px;line-height:1.65;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.siteFoot{border-top:1px solid var(--line);margin:8px 0 4px;justify-content:space-between;color:var(--muted);padding-top:13px}
+.siteFoot a{color:var(--sub)}.siteFoot a:hover{color:var(--teal)}
+.syncWarn{color:var(--gold);padding:10px 14px;background:color-mix(in srgb,var(--gold) 6%,var(--panel));border-radius:7px}
+.onlinefeed .eventrow .evt{min-width:0;overflow-wrap:anywhere;white-space:normal;line-height:1.55}
+.onlinefeed .eventrow .eventdate{width:48px}.onlinefeed .evt small{margin-top:5px}.onlinefeed .eventrow{padding-block:14px}
+.online #reportFacts p{margin:12px 0}
+.newsStory p{margin:12px 0}.newsStory h3{overflow-wrap:anywhere}
+.watch>small{padding:4px 10px;font-size:11px;display:block}
+@keyframes loadspin{to{transform:rotate(360deg)}}.spinning svg{animation:loadspin 1.6s linear infinite}
+@media(min-width:960px) and (max-width:1170px){.online .tstats{gap:13px}.online .liveVal{font-size:20px}.onlinechart .plot{min-height:246px}}
+@media(max-width:960px){.liveAlert .alertText{white-space:normal}.liveTop .righttools>.noMobile{display:none}}
+@media(max-width:719px){.liveTop .crumb{gap:7px}.liveTop .modebtn{padding-inline:7px;font-size:11px}.liveTop .righttools{gap:6px}.liveSummary .nvidia img{width:28px}.liveSummary .price div{font-size:12px}.liveVal{font-size:19px}.liveVal small{font-size:10px}.liveAlert{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px}.liveAlert small{display:block;order:2;margin-left:auto;font-size:10px}.liveAlert .alertText{order:3;flex-basis:100%;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;font-size:12px}.liveAlert>svg{display:none}.liveAlert strong{font-size:11px}
+.online .hero .onlinechart{order:2}.online .hero .todaybias{order:1}.online .cat p{margin:6px 0}.online .catfoot small{font-size:10px}.online .catfoot{margin-top:5px}.onlinefeed .eventrow{padding:12px 5px;align-items:flex-start;gap:7px;font-size:12px}.onlinefeed .eventrow>svg{display:none}.onlinefeed .eventrow .eventdate{width:36px;font-size:10px}.onlinefeed .eventrow .pill{font-size:10px;padding-inline:5px}.online .onlinechart .plot{height:216px}.onlinechart .dayfoot{font-size:11px}.online .chartinfo{flex-wrap:wrap}.online .onlinechart .heading{gap:5px}.online .subhead{flex-wrap:wrap}.online #reportFacts{font-size:13px}
+.online .catsection{order:1}.online .split{order:2}.online .siteFoot{order:5}.online.page-tape .split{order:0}.online.page-live .hero{display:contents}.online.page-live .hero .onlinechart{order:2}.online.page-live .hero .todaybias{order:0}.liveSummary .marketstatus small{font-size:11px}.online .liveAlert small{letter-spacing:-.2px}
+}
+@media(max-width:395px){.righttools{gap:4px}.liveTop .mobilebrand{display:none}.liveTop .righttools .icon{width:25px}.liveTop .crumb,.liveTop .liveCrumb{font-size:12px}.online .liveAlert small{font-size:9.5px}}
+@media(prefers-reduced-motion:reduce){.spinning svg{animation:none}}

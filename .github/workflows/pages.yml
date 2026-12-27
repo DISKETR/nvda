@@ -1,0 +1,86 @@
+name: Publish NVDA
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+  schedule:
+    - cron: '23 22 * * 1-5'
+    - cron: '31 0 * * 2-6'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: nvda-site
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    outputs:
+      publish: ${{ steps.refresh.outputs.publish }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test sources, decisions and outcomes
+        run: |
+          for t in tests/*-test.cjs; do node "$t"; done
+          python3 -m unittest discover -s scripts -p 'test_refresh.py'
+      - name: Restore the last successful Yahoo daily snapshot
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/daily.csv
+          key: closing-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: closing-v1-
+      - name: Check last settlement and refresh
+        id: refresh
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          mkdir -p .cache
+          python3 scripts/restore.py
+          cp docs/data/daily.csv .cache/previous.csv
+          publish=true
+          if python3 scripts/refresh.py --output docs/data/daily.csv; then
+            if ! cmp -s docs/data/daily.csv .cache/previous.csv; then
+              cp docs/data/daily.csv .cache/daily.csv
+              echo 'changed=true' >> "$GITHUB_OUTPUT"
+            elif [ "$EVENT" = schedule ]; then
+              publish=false
+            fi
+          else
+            echo "::warning::Yahoo unavailable or validation failed. Retain verified closing series."
+            if [ "$EVENT" = schedule ]; then exit 1; fi
+          fi
+          node tests/public-data.cjs
+          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache/save@v4
+        if: steps.refresh.outputs.changed == 'true'
+        with:
+          path: .cache/daily.csv
+          key: closing-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/upload-pages-artifact@v3
+        if: steps.refresh.outputs.publish == 'true'
+        with:
+          path: docs
+  deploy:
+    if: needs.build.outputs.publish == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    needs: build
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v4
+

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://disketr.github.io https://raw.githubusercontent.com https://api.github.com">
+<title>NVDA 短线研究工作台 · 潮汐研究</title>
+<meta name="theme-color" content="#0b1016">
+<link rel="icon" href="assets/nv.svg">
+<link rel="stylesheet" href="modules/sessions/style.css">
+</head>
+<body class="nvda-sessions" data-schedule="">
+  <div class="shell">
+    <header class="mast">
+      <div class="row">
+        <a href="index.html" class="brand">
+          <svg viewBox="0 0 38 32" width="38" height="32" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round">
+            <path d="M3 14 Q10 3 18 11 T35 8 M3 23 Q10 12 18 20 T35 17"/>
+          </svg>
+          潮汐研究
+        </a>
+        <span class="symbol">NVDA<span> 短线工作台</span></span>
+      </div>
+      <a href="index.html#daily" class="back">收盘研判 ↗</a>
+    </header>
+
+    <nav aria-label="短线研究模块" class="tabs">
+      <a href="#sessions" aria-current="page">三时段研判</a>
+      <a href="#regime">市场环境</a>
+      <a href="#strength">相对强弱</a>
+      <a href="#patterns">交易形态</a>
+      <a href="#opportunities">交易机会</a>
+      <a href="#backtest">历史回测</a>
+    </nav>
+    <div class="row toolbar">
+      <span id="status" role="status">正在核对公开数据…</span>
+      <button type="button" id="refresh">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 4v6h-6M3 20v-6h6M4 9a8.5 8.5 0 0 1 14-4l3 5M20 15a8.5 8.5 0 0 1-14 4l-3-5"/>
+        </svg>刷新数据
+      </button>
+    </div>
+    <main id="workspace" tabindex="-1">
+      <noscript>请启用 JavaScript 以核对数据。</noscript>
+    </main>
+    <footer class="row site-foot">
+      <span>独立研究 · 美元计价 · 仅供研究参考</span>
+      <a href="index.html#proof">数据与来源 ↗</a>
+    </footer>
+  </div>
+<script src="assets/market-adapter.js"></script>
+<script src="assets/news-adapter.js"></script>
+<script src="assets/import.js"></script>
+<script src="modules/sessions/bias-env.js"></script>
+<script src="assets/outcomes.js"></script>
+<script src="assets/bias.js"></script>
+<script src="modules/sessions/index.js"></script>
+<script src="modules/sessions/public.js"></script>
+<script src="modules/sessions/view.js"></script>
+<script src="modules/sessions/engines.js"></script>
+<script src="modules/sessions/lab.js"></script>
+</body>
+</html>

@@ -32,7 +32,7 @@ function liveShell(){
  const body=isBias?((useLocal()||synced)?(S.page==='daily'?dailyPage():bJournalPage()):noClose()):({wire:wirePage,live:liveHome,tape:tapePage,proof:proofPage}[S.page]||liveHome)()
  const warn=isBias&&!useLocal()&&synced&&expired()?oldNotice():''
  return liveNav()+'<div id="shell">'+liveTop()+'<main class="page-'+S.page+' online">'+warn+body+
- `<div class="siteFoot"><span>独立研究 · 美东时间 · 仅作研究参考</span><span><a href="${auditURL}">策略复核</a>　<a href="Tidal-Design.html">设计报告</a>　<a href="https://github.com/DISKETR/nvda" target="_blank" rel="noopener">GitHub ↗</a></span></div></main></div>
+ `<div class="siteFoot"><span>独立研究 · 美东时间 · 仅作研究参考</span><span><a href="lab.html">三时段研究</a>　<a href="${auditURL}">策略复核</a>　<a href="Tidal-Design.html">设计报告</a>　<a href="https://github.com/DISKETR/nvda" target="_blank" rel="noopener">GitHub ↗</a></span></div></main></div>
  <nav class="bottom">${netNav.map(([k,g,t],i)=>btn('go:'+k,ic(g,20)+['总览','研判','行情','新闻','验证','来源'][i],k===S.page?'teal':'')).join('')}</nav>`
 }
 function oldNotice(){return `<div class="syncWarn">${ic('clock-3',15)} 收盘序列仅至 ${liveLast()?.date||'未知'}，${expected()?'最新应为 '+expected():'交易日历待更新'}。当前方向仅供历史回看。</div>`}

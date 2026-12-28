@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self' https://disketr.github.io https://raw.githubusercontent.com https://api.github.com">
+  <title>六大交易形态 · NVDA 独立预览</title>
+  <link rel="icon" href="../../assets/nv.svg">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="style.css">
+  <style>
+    .nvda-patterns.preview { max-width: 1220px; margin: auto; padding: 20px var(--pad) 36px; }
+    .nvda-patterns .preview-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .nvda-patterns .preview-bar strong { margin-right: auto; display: flex; align-items: center; gap: 8px; }
+    .nvda-patterns .preview-bar img { padding: 4px; background: #82ce61; border-radius: 6px; }
+    .nvda-patterns .preview-bar select { max-width: 100%; flex: 0 1 auto; }
+    .nvda-patterns .preview-bar button { min-height: 36px; }
+    .nvda-patterns .preview-note { overflow-wrap: anywhere; color: var(--muted); font-size: 13px; }
+    .nvda-patterns .preview-note[data-error] { color: var(--rose); }
+    .nvda-patterns .preview-note[data-test] { color: var(--gold); }
+    @media (max-width: 620px) {
+      .nvda-patterns .preview-bar strong { flex-basis: 100%; }
+      .nvda-patterns .preview-bar select { flex: 1; width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <main class="nvda-patterns preview">
+    <div class="preview-bar">
+      <strong><img src="../../assets/nv.svg" width="24" height="24" alt=""> NVDA · 独立预览</strong>
+      <select id="scenario" aria-label="预览场景">
+        <optgroup label="真实数据">
+          <option value="daily">同步日线 · 历史收盘</option>
+          <option value="public">同步日线 · 另查潮汐快照</option>
+        </optgroup>
+        <optgroup label="合成测试 · 平台放量突破">
+          <option value="candidate">合成测试 · 候选</option>
+          <option value="intra">合成测试 · 盘中接近</option>
+          <option value="volume">合成测试 · 量能不足</option>
+          <option value="trigger">合成测试 · 已触发</option>
+          <option value="stop">合成测试 · 先失效</option>
+        </optgroup>
+        <optgroup label="异常检查">
+          <option value="empty">无数据</option>
+          <option value="error">CSV 格式错误</option>
+        </optgroup>
+      </select>
+      <button type="button" class="btn" id="reload">重新挂载</button>
+    </div>
+    <div class="preview-note" id="notice" role="status" aria-live="polite">正在核对同步日线…</div>
+    <div id="scan"></div>
+    <div class="preview-note" id="snapshot" role="status" hidden></div>
+  </main>
+  <script src="../../assets/import.js"></script>
+  <script src="../../assets/market-adapter.js"></script>
+  <script src="../../assets/news-adapter.js"></script>
+  <script src="index.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>

@@ -24,19 +24,26 @@ function liveNav(){
 function liveTop(){
  const back=S.page==='live'?ib('collapse','panel-left','折叠导航','noMobile'):ib('back','arrow-left','返回')
  return `<header class="liveTop"><div class="crumb">${back}${btn('go:live','NVDA','liveCrumb')}<span>/</span><b>${LIVE_NAMES[S.page]}</b></div>
- <div class="righttools">${navURL(archiveURL,'book-open-text','历史案例','modebtn')}<span class="noMobile muted">${desk.checking?'正在核对来源':desk.loaded?'上次检查 '+etStamp(desk.loaded):'载入数据'}</span>
+ <div class="righttools">${navURL(archiveURL,'book-open-text','历史案例','modebtn')}<span class="noMobile muted">${desk.preview?'收盘快照':desk.checking?'正在核对来源':desk.loaded?'上次检查 '+etStamp(desk.loaded):'载入数据'}</span>
  ${ib('refreshDesk','refresh-cw','重新加载公开数据',desk.checking?'spinning':'')+ib('theme',light?'moon':'sun','切换主题')}</div></header>`
 }
 function liveShell(){
  const isBias=['daily','journal'].includes(S.page)
  const body=isBias?((useLocal()||synced)?(S.page==='daily'?dailyPage():bJournalPage()):noClose()):({wire:wirePage,live:liveHome,tape:tapePage,proof:proofPage}[S.page]||liveHome)()
- const warn=isBias&&!useLocal()&&synced&&expired()?oldNotice():''
+ const warn=isBias&&!useLocal()&&synced?closeNotice():''
  return liveNav()+'<div id="shell">'+liveTop()+'<main class="page-'+S.page+' online">'+warn+body+
  `<div class="siteFoot"><span>独立研究 · 美东时间 · 仅作研究参考</span><span><a href="${auditURL}">策略复核</a>　<a href="Tidal-Design.html">设计报告</a>　<a href="https://github.com/DISKETR/nvda" target="_blank" rel="noopener">GitHub ↗</a></span></div></main></div>
  <nav class="bottom">${netNav.map(([k,g,t],i)=>btn('go:'+k,ic(g,20)+['总览','研判','行情','新闻','验证','来源'][i],k===S.page?'teal':'')).join('')}</nav>`
 }
 function oldNotice(){return `<div class="syncWarn">${ic('clock-3',15)} 收盘序列仅至 ${liveLast()?.date||'未知'}，${expected()?'最新应为 '+expected():'交易日历待更新'}。当前方向仅供历史回看。</div>`}
-function noClose(){return `<section class="panel">${empty(desk.loading?'正在核验收盘数据…':'收盘数据不可用',esc(desk.fail||'需要同步的 NVDA、SOX、纳指日线。'),desk.loading?'':btn('refreshDesk','重试','btn')+btn('import','导入本地日线','btn'))}</section>`}
+function closeNotice(){
+ if(expired())return oldNotice()
+ return desk.fail?`<div class="syncWarn" role="status">${ic('clock-3',15)} 更新未完成，显示 ${liveLast().date} 已核验收盘快照。${more('refreshDesk','重试')}</div>`:''
+}
+function noClose(){
+ if(desk.loading)return '<div class="hint" role="status">正在读取 NVDA 日线…</div>'
+ return `<section class="panel">${empty('收盘数据不可用',esc(desk.fail),btn('refreshDesk','重试','btn')+btn('import','导入本地日线','btn'))}</section>`
+}
 function liveCommand(a,v){
  switch(a){
  case 'marketCompare':openComparison(+v,modal==='marketCompare');return true
@@ -146,7 +153,7 @@ function closeInfo(){
 }
 function liveHome(){
  const b=liveLast(),head=desk.n?.events[0]
- return (b?mainQuote(b)+(expired()?oldNotice():''):noClose())+
+ return (b?mainQuote(b)+closeNotice():noClose())+
  (head?btn('peek:0',`<strong>${ic('newspaper',16)} 最新消息</strong><span class="alertText">${esc(head.title)}</span><small>${etStamp(head.iso)}　·　${esc(head.sourceName)}</small>${arrow}`,'alert liveAlert'):'')+
  (b?'<div class="hero">'+liveChart()+publicSummary()+'</div>':'')+deskCards(b)+
  `<div class="split"><section class="panel">${title('新闻与事件','按美东首发时间排序',more('go:wire','查看全部'))}<div class="feed onlinefeed">${wireRows(desk.n?.events.slice(0,5)||[])}</div></section><div class="stack">${closeInfo()}<section id="reportFacts" class="panel">${financialBox()}</section></div></div>`
@@ -168,7 +175,7 @@ function financialBox(){
 function tapePage(){
  const m=desk.m,b=liveLast(),list=[m?.quote,...(m?.peers||[])].filter(Boolean)
  return `<div class="subhead"><div><h1>行情与同业</h1><small>日线采用常规收盘，独立报价标记市场与时段。</small></div>${more('go:proof','来源')}</div>
- ${b&&expired()?oldNotice():''}<div class="split">${liveChart()+closeInfo()}</div>
+ ${b?closeNotice():''}<div class="split">${liveChart()+closeInfo()}</div>
  <section class="panel">${title('独立报价','IEX 与全市场收盘的成交范围不同。较早的报价仅供参考。')}
  ${list.length?table(['标的','美元','涨跌幅','口径','观察时间','来源'],list.map(q=>[esc(q.symbol),fmt(q.price),rateText(q.pct),esc(q.session)+(q.stale?' · 较早报价':''),q.time?etStamp(q.time):esc(q.date),ext(q.url,q.source)])):empty(desk.checking?'正在同步…':'暂时无法核验报价')}</section>
  ${m?.common?.length>20?`<section class="panel">${title('原站收盘对照','最近 21 个共同收盘日 · 相对起始日涨跌 · SOXX 为 ETF')}<div class="chartinfo">${sw('teal','NVDA')+sw('blue','SOXX')+sw('violet','纳指')}</div>${benchmarkPlot(m.common.slice(-21))}</section>`:''}
@@ -216,31 +223,47 @@ function refreshView(){
  if(['daily','journal'].includes(S.page)&&useLocal())return
  render(scrollY)
 }
+// Both the Pages snapshot and a later response must pass the same checks.
+function acceptCloses(text){
+ if(!text||text.length>200000)throw Error('size')
+ if(text===synced?.text)return false
+ const next=customSeries(text,expected())
+ if(next.raw.events.length||next.biases.length<200||next.biases.at(-1).date<(liveLast()?.date||''))throw Error('invalid')
+ next.raw.public=true
+ synced=next
+ restoreClose()
+ return true
+}
+function seedDesk(text){
+ if(!text)return
+ try{acceptCloses(text);desk.loading=false}catch{/* A missing or invalid seed falls back to the daily request. */}
+}
 async function loadCloses(){
+ let changed=false
+ const previousFailure=desk.fail
  const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),12000)
  try{
   const response=await fetch('data/daily.csv',{signal:controller.signal,credentials:'omit',cache:'no-cache',redirect:'error'})
   if(!response.ok)throw Error('HTTP')
-  const t=await response.text()
-  if(t.length>200000)throw Error('size')
-  const next=customSeries(t,expected())
-  if(next.raw.events.length||next.biases.length<200||next.biases.at(-1).date<(liveLast()?.date||''))throw Error('invalid')
-  next.raw.public=true
-  synced=next;desk.fail='';restoreClose()
+  changed=acceptCloses(await response.text())
+  desk.fail=''
  }catch{desk.fail='同步日线核验未通过。'+(synced?'保留上次有效收盘。':'请稍后重试或使用本地日线。')}
- finally{clearTimeout(timer);desk.loading=false;refreshView()}
+ finally{
+  clearTimeout(timer);desk.loading=false
+  if(changed||!synced||desk.fail!==previousFailure)refreshView()
+ }
 }
-async function refreshDesk(){
+async function refreshDesk(initial=false){
  if(desk.checking)return
  desk.checking=true;desk.loading=!synced
- refreshView()
+ if(!initial)refreshView()
  const market=loadTidalMarket().then(m=>{desk.m=m;refreshView()})
  const news=TidalNews.load().then(n=>{desk.n=n;refreshView()})
  await Promise.allSettled([loadCloses(),market,news])
  desk.loaded=new Date().toISOString();desk.checking=false;refreshView()
 }
 function startDesk(){
- refreshDesk()
+ refreshDesk(true)
  let previous=expected()
  function verifyClock(){
   if(document.hidden||modal||desk.checking)return

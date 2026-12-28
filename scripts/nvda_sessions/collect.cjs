@@ -199,6 +199,8 @@ async function main(args) {
     priorRelease(), fs.readFile(local('docs/data/daily.csv'), 'utf8'), fs.readFile(local('docs/lab.html'), 'utf8')
   ])
   const release = await prepare({prior, csv, lab, asOf: nowISO(), cron, disabled, config})
+  const home = require('./home.cjs').buildHome(await fs.readFile(local('docs/index.html'), 'utf8'), csv, release.date)
+  await save('docs/index.html', home)
   await save(filename, release.body)
   await save(cacheFile, release.body)
   await save('docs/lab.html', release.page)

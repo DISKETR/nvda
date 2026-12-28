@@ -98,8 +98,9 @@ if(!history.state){
 }
 if(LIVE){
  if(!history.state||!Object.hasOwn(LIVE_NAMES,S.page))S={...defaults,page:Object.hasOwn(LIVE_NAMES,location.hash.slice(1))?location.hash.slice(1):'live'}
+ seedDesk($('publishedCloses')?.content.textContent)
+ startDesk()
 }
 replace();render(S.scroll)
-if(LIVE)startDesk()
 document.fonts.ready.then(()=>zs.forEach(z=>z.ch.resize()))
 

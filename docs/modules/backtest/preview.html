@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>NVDA · 历史策略回测</title>
+  <link rel="icon" href="../../assets/nv.svg">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="nvda-backtest bt-preview">
+    <header class="bt-lineup">
+      <div><div class="bt-brand">NVDA　/　潮汐研究</div><h1>历史策略回测</h1></div>
+      <nav aria-label="预览数据" class="bt-switch">
+        <button type="button" data-view="real" aria-pressed="true">同步日线</button>
+        <button type="button" data-view="demo" aria-pressed="false">合成测试</button>
+        <button type="button" data-view="empty" aria-pressed="false">无数据</button>
+      </nav>
+    </header>
+    <div class="bt-lineup bt-source">
+      <p id="source" role="status">正在核验同步日线…</p>
+      <label id="choose" hidden>打开本地 CSV<input type="file" accept=".csv,text/csv"></label>
+    </div>
+    <div id="preview"></div>
+    <footer>独立内存模拟 · 美元计价 · 仅用于研究</footer>
+  </div>
+  <script src="../../assets/data.js"></script>
+  <script src="../../assets/finance.js"></script>
+  <script src="../../assets/fields.js"></script>
+  <script src="../../assets/model.js"></script>
+  <script src="../../assets/macro.js"></script>
+  <script src="../../assets/import.js"></script>
+  <script src="../../assets/outcomes.js"></script>
+  <script src="../../assets/bias.js"></script>
+  <script src="../../assets/market-adapter.js"></script>
+  <script src="index.js"></script>
+  <script src="scenarios.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>

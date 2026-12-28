@@ -14,7 +14,7 @@ const netNav=[['live','layout-dashboard','研究总览'],['daily','compass','每
 function liveNav(){
  const navButton=([k,g,t])=>btn('go:'+k,ic(g,18)+'<span>'+t+'</span>','navitem '+(S.page===k?'active':''),t)
  const list=['daily','journal'].includes(S.page)?[]:desk.m?.peers||[]
- return `<aside class="rail">${btn('go:live',logo+'<span>潮汐 <strong>Tidal Macro</strong></span>','brand','研究总览')}
+ return `<aside class="rail">
  <div class="railflow"><div class="navlabel">英伟达研究</div>${netNav.map(navButton).join('')}
  <div class="navlabel">专题与验证</div>
  ${navURL(auditURL,'flask-conical','策略复核')+navURL(archiveURL,'book-open-text','历史研究案例')+navURL('Tidal-Design.html','layers-3','设计报告')}
@@ -22,7 +22,7 @@ function liveNav(){
  <div class="railend">${btn('color',ic('arrow-left-right',17)+'<span>'+(red?'红涨绿跌':'绿涨红跌')+'</span>','navitem','切换涨跌颜色')+btn('theme',ic(light?'moon':'sun',17)+'<span>'+(light?'深色模式':'浅色模式')+'</span>','navitem','切换主题')}</div></aside>`
 }
 function liveTop(){
- const back=S.page==='live'?ib('collapse','panel-left','折叠导航','noMobile')+btn('go:live',logo,'mobilebrand','潮汐'):ib('back','arrow-left','返回')
+ const back=S.page==='live'?ib('collapse','panel-left','折叠导航','noMobile'):ib('back','arrow-left','返回')
  return `<header class="liveTop"><div class="crumb">${back}${btn('go:live','NVDA','liveCrumb')}<span>/</span><b>${LIVE_NAMES[S.page]}</b></div>
  <div class="righttools">${navURL(archiveURL,'book-open-text','历史案例','modebtn')}<span class="noMobile muted">${desk.checking?'正在核对来源':desk.loaded?'上次检查 '+etStamp(desk.loaded):'载入数据'}</span>
  ${ib('refreshDesk','refresh-cw','重新加载公开数据',desk.checking?'spinning':'')+ib('theme',light?'moon':'sun','切换主题')}</div></header>`
@@ -32,13 +32,26 @@ function liveShell(){
  const body=isBias?((useLocal()||synced)?(S.page==='daily'?dailyPage():bJournalPage()):noClose()):({wire:wirePage,live:liveHome,tape:tapePage,proof:proofPage}[S.page]||liveHome)()
  const warn=isBias&&!useLocal()&&synced&&expired()?oldNotice():''
  return liveNav()+'<div id="shell">'+liveTop()+'<main class="page-'+S.page+' online">'+warn+body+
- `<div class="siteFoot"><span>独立研究 · 美东时间 · 仅作研究参考</span><span><a href="lab.html">三时段研究</a>　<a href="${auditURL}">策略复核</a>　<a href="Tidal-Design.html">设计报告</a>　<a href="https://github.com/DISKETR/nvda" target="_blank" rel="noopener">GitHub ↗</a></span></div></main></div>
+ `<div class="siteFoot"><span>独立研究 · 美东时间 · 仅作研究参考</span><span><a href="${auditURL}">策略复核</a>　<a href="Tidal-Design.html">设计报告</a>　<a href="https://github.com/DISKETR/nvda" target="_blank" rel="noopener">GitHub ↗</a></span></div></main></div>
  <nav class="bottom">${netNav.map(([k,g,t],i)=>btn('go:'+k,ic(g,20)+['总览','研判','行情','新闻','验证','来源'][i],k===S.page?'teal':'')).join('')}</nav>`
 }
 function oldNotice(){return `<div class="syncWarn">${ic('clock-3',15)} 收盘序列仅至 ${liveLast()?.date||'未知'}，${expected()?'最新应为 '+expected():'交易日历待更新'}。当前方向仅供历史回看。</div>`}
 function noClose(){return `<section class="panel">${empty(desk.loading?'正在核验收盘数据…':'收盘数据不可用',esc(desk.fail||'需要同步的 NVDA、SOX、纳指日线。'),desk.loading?'':btn('refreshDesk','重试','btn')+btn('import','导入本地日线','btn'))}</section>`}
 function liveCommand(a,v){
  switch(a){
+ case 'marketCompare':openComparison(+v,modal==='marketCompare');return true
+ case 'comparePlot':
+  if(NVDAContext.periods.includes(+v)){
+   go('daily',0,{compareDays:+v})
+   $('relativePlot')?.scrollIntoView({block:'nearest'})
+  }
+  return true
+ case 'compareDays':
+  if(NVDAContext.periods.includes(+v)){
+   change({compareDays:+v,zoom:{...S.zoom,biaschart:undefined}})
+   document.querySelector('#relativePlot [aria-pressed="true"]')?.focus({preventScroll:true})
+  }
+  return true
  case 'financial':{const target=$('reportFacts');if(target)target.scrollIntoView({block:'center'});return true}
  case 'refreshDesk':refreshDesk();return true
  case 'go':if(!Object.hasOwn(LIVE_NAMES,v))return true
@@ -62,6 +75,7 @@ function publicSummary(){
  <div class="b-lead">${btn('go:daily',`<strong class="${dailyTone(b.dir)}">${ic(biasMark(b),23)}${b.name}</strong><b>${b.action}</b>`,'biasTitle')}<small>${biasChange(b,synced.biases)}　·　${b.date}</small></div>
  <div class="b-points">
  ${[['依据','teal',b.why],['条件','blue',b.action.startsWith('等待放量')?'收盘'+(b.dir>0?'高于 $'+fmt(b.upper):'低于 $'+fmt(b.lower))+'，且量比至少为 1。':b.reason],['失效','gold',b.dir?b.invalid+'，原判断失效。':'尚未确立方向，暂不设失效位。']].map(([t,c,s])=>btn('go:daily',label(t,c)+'<span>'+s+'</span>'+arrow,'b-line')).join('')}
+ ${compareLine(closeEvidence(b))}
  </div><div class="b-foot">${btn('go:journal',ic('history',15)+' 逐日验证','more')}<a href="${auditURL}" class="more">价格规则 · 优势未证实 ${arrow}</a></div></section>`
 }
 function mainQuote(b){
@@ -113,10 +127,12 @@ function deskCards(b){
  const soxx=m?.benchmarks?.SOXX||[]
  const changes=soxx.length>=2?deltaPct(soxx.at(-1)[1],soxx.at(-2)[1]):null
  const media=n?.live?.events?.length||0
+ const comparisons=b&&contextCards(b)
  const data=[
  ['经营基本面','building-2','teal',a?fiscalPeriod(a)+' · 季度营收':'财务背景待核对',Number.isFinite(fx?.revenueM)?fmt(fx.revenueM/100):'—',Number.isFinite(fx?.revenueM)?'亿美元':'',Number.isFinite(fx?.yoyPct)?'同比 '+signedRate(fx.yoyPct):'待核对',a?etStamp(a.iso).slice(0,10):'','financial'],
+ ...(comparisons||[
  ['板块环境','chart-no-axes-combined','blue','半导体 ETF · SOXX',safeFmt(soxx.at(-1)?.[1]),'USD',signedRate(changes),soxx.at(-1)?.[0]||'','go:tape'],
- ['相对强弱','chart-candlestick','violet','对费半指数 · SOX',b?signed(b.exSOX):'—','pp',b?'对纳指 '+signed(b.exIX)+' pp':'暂无收盘',b?.date||'','go:daily'],
+ ['相对强弱','chart-candlestick','violet','对费半指数 · SOX',b?signed(b.exSOX):'—','pp',b?'对纳指 '+signed(b.exIX)+' pp':'暂无收盘',b?.date||'','go:daily']]),
  ['事件驱动','zap','gold','近期去重消息',n?.ok?n.events.length:'—','项',n?.ok?'收盘后新增 '+media+' 项':'等待核对',n?.ok?n.activeCount+' 路来源':'','go:wire']]
  return `<div class="catsection">${title('研究维度','',more('go:proof','数据口径'))}<div class="catgrid">${data.map(([t,g,k,s,v,u,d,stamp,action])=>btn(action,`<div class="ct"><span class="tile ${k}">${ic(g,17)}</span><b>${t}</b><span class="end">${arrow}</span></div><p>${s}</p><div class="liveVal">${v} <small>${u}</small></div><div class="catfoot"><small class="${k}">${d}</small><small>${stamp}</small></div>`,'panel cat')).join('')}</div></div>`
 }

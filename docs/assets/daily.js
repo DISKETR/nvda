@@ -47,6 +47,10 @@ function dailyReport(b){
  </section>`
 }
 function dailyPlot(b){
+ if(usePublic()&&typeof relativePlot==='function'){
+  const plot=relativePlot(b,closeEvidence(b))
+  if(plot)return plot
+ }
  const src=sourceForPage(),start=Math.max(0,b.i-20),xx=src.data.slice(start,b.i+1).map(r=>r[0])
  const line=k=>src.peers[k].slice(start,b.i+1).map(v=>+deltaPct(v,src.peers[k][start]).toFixed(2))
  return `<section class="panel bplot">${title('相对强弱','近 20 个交易日 · 自起点收盘累计涨跌',label(b.date,'teal'))}

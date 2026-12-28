@@ -139,7 +139,8 @@ async function exercise(browser) {
       await page.goto(origin + 'index.html' + (key === 'live' ? '' : '#' + key))
       if (key !== 'live') await page.reload()
       await page.waitForFunction(k => S.page === k && !!synced && !desk.checking,key)
-      assert.equal(await page.locator('main.page-'+key+' .siteFoot a[href="lab.html"]').count(),1)
+      assert.equal(await page.locator('main.page-'+key+' .siteFoot a[href="lab.html"]').count(),0)
+      assert.equal(await page.locator('.rail .brand,.liveTop .mobilebrand').count(),0)
       assert.equal(await page.evaluate(() => liveLast().date),'2026-12-24')
       assert.equal(await page.evaluate(() => liveLast().name),'偏多')
     }

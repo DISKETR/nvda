@@ -5,7 +5,6 @@ const pageNames={daily:'每日研判',journal:'逐日验证',home:'研究总览'
 function nav(){
  let n=(page,g,t)=>btn('go:'+page,ic(g,18)+'<span>'+t+'</span>','navitem '+((page===S.page||page==='daily'&&S.page==='journal'||page==='home'&&['cat','dim','other'].includes(S.page)||page==='history'&&S.page==='event')?'active':''),t)
  return `<aside class="rail">
- ${btn('go:home',logo+'<span>潮汐 <strong>Tidal Macro</strong></span>','brand','潮汐 Tidal Macro')}
  <div class="railflow"><div class="navlabel">交易工作台</div>
  <a class="navitem" href="./" aria-label="最新研究">${ic('radio',18)}<span>返回最新研究</span></a>
  ${n('market','panels-top-left','市场总览')+n('home','book-open-text','研究跟踪')+n('daily','compass','每日研判')+n('history','newspaper','新闻与事件')+n('calendar','calendar-days','财经日历')}

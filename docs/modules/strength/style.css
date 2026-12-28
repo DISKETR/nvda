@@ -1,0 +1,178 @@
+.nvda-strength {
+  --st-card: var(--panel, #121a23);
+  --st-edge: var(--edge, #263340);
+  --st-bg: var(--bg, #0b1016);
+  --st-muted: var(--muted, #93a6bb);
+  --st-sub: var(--sub, #c0ccda);
+  --st-accent: var(--teal, #42d8bd);
+  --st-space: clamp(14px, 2cqi, 24px);
+  color: var(--fg, #edf2f8);
+  font: 14px/1.55 Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nvda-strength *, .nvda-strength *::before { box-sizing: border-box }
+.nvda-strength :is(h2, h3, p) { margin: 0 }
+.nvda-strength h2 { font-size: 23px; font-weight: 650 }
+.nvda-strength h3 { font-size: 16px; font-weight: 610; line-height: 1.4 }
+.nvda-strength small, .nvda-strength .st-foot { font-size: 12px; font-weight: 430; color: var(--st-muted) }
+.nvda-strength p { color: var(--st-sub); line-height: 1.7 }
+.nvda-strength .st-up { color: var(--up, #31d0a0) }
+.nvda-strength .st-down { color: var(--down, #fc7486) }
+.nvda-strength .st-ok { color: var(--st-accent) }
+.nvda-strength .st-note, .nvda-strength .st-alert { color: var(--gold, #f3b960) }
+.nvda-strength .st-box { min-width: 0; padding: var(--st-space); border-radius: 11px; background: var(--st-card); border: 1px solid var(--st-edge) }
+.nvda-strength :is(.st-title, .st-dates, .st-heading, .st-verdict, .st-metric, .st-legend, .st-switch) {
+  display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+}
+.nvda-strength .st-title {
+  position: sticky; top: var(--st-top, 56px); z-index: 4;
+  gap: 8px 16px; background: var(--st-bg); padding: 8px 0; margin: -8px 0;
+}
+.nvda-strength.st-demo { --st-top: 0px }
+.nvda-strength .st-dates { margin-left: auto; gap: 4px 20px; font-size: 13px; color: var(--st-sub) }
+.nvda-strength .st-flag {
+  font-weight: 550; padding: 4px 9px; font-size: 12px; line-height: 1.5;
+  background: color-mix(in srgb, currentColor 10%, transparent); border-radius: 5px;
+}
+.nvda-strength .st-alert { font-size: 13px; border-left: 2px solid currentColor; padding-left: 10px }
+.nvda-strength .st-hero { display: grid; grid-template-columns: 36% 1fr; padding: 0 }
+.nvda-strength .st-summary {
+  background: linear-gradient(125deg, color-mix(in srgb, var(--st-accent) 5%, transparent), transparent 70%);
+  border-right: 1px solid var(--st-edge); padding: var(--st-space); border-radius: 10px 0 0 10px;
+  display: flex; flex-direction: column; justify-content: center; align-items: flex-start;
+}
+.nvda-strength .st-verdict { margin-bottom: 20px }
+.nvda-strength .st-verdict h3 { font-size: 22px }
+.nvda-strength .st-metric { gap: 8px; align-items: baseline; color: var(--st-sub); margin: 3px 0 9px }
+.nvda-strength .st-metric strong { font-size: clamp(35px, 4cqi, 48px); letter-spacing: -.04em; line-height: 1.25; font-weight: 610 }
+.nvda-strength .st-summary p { font-size: 13.5px }
+.nvda-strength .st-summary .st-counter { padding-top: 12px; margin-top: 13px; border-top: 1px solid var(--st-edge); color: var(--st-muted); width: 100% }
+.nvda-strength .st-heading { justify-content: space-between; gap: 8px }
+.nvda-strength .st-heading h3 small { margin-left: 10px }
+.nvda-strength .st-trend { padding: var(--st-space); min-width: 0; display: flex; flex-direction: column; justify-content: center }
+.nvda-strength .st-switch { gap: 2px; background: var(--st-bg); border-radius: 7px; padding: 3px }
+.nvda-strength button {
+  font: inherit; font-size: 13px; border: 0; background: transparent; color: var(--st-sub); border-radius: 5px;
+  padding: 6px 12px; text-align: center; cursor: pointer; min-width: 44px;
+}
+.nvda-strength button:hover { color: var(--st-accent) }
+.nvda-strength button[aria-pressed="true"] { background: color-mix(in srgb, var(--st-accent) 15%, var(--st-card)); color: var(--st-accent) }
+.nvda-strength :is(button, summary, .st-plot, select, input):focus-visible { outline: 2px solid var(--blue, #76abff); outline-offset: 3px }
+.nvda-strength .st-legend { margin: 15px 0 22px; font-size: 12px; gap: 5px 18px }
+.nvda-strength .st-s0 { color: var(--st-accent) }
+.nvda-strength .st-s1 { color: var(--blue, #76abff) }
+.nvda-strength .st-s2 { color: var(--violet, #b29aff) }
+.nvda-strength .st-legend span:not(.st-when)::before { content: ""; display: inline-block; width: 13px; vertical-align: middle; margin-right: 5px; border-top: 2px solid }
+.nvda-strength .st-legend span.st-s1::before { border-top-style: dashed }
+.nvda-strength .st-legend span.st-s2::before { border-top-style: dotted }
+.nvda-strength .st-when { margin-left: auto; color: var(--st-muted) }
+.nvda-strength .st-canvas { padding: 0 6px 27px 40px }
+.nvda-strength .st-plot { height: clamp(148px, 15cqi, 192px); position: relative; cursor: crosshair; touch-action: pan-y; user-select: none }
+.nvda-strength .st-grid { border-top: 1px solid var(--st-edge); position: absolute; width: 100% }
+.nvda-strength .st-baseline { border-top: 1px dashed var(--st-muted) }
+.nvda-strength .st-grid span, .nvda-strength .st-tick { position: absolute; color: var(--st-muted); font-size: 11px; white-space: nowrap }
+.nvda-strength .st-grid span { right: calc(100% + 8px); transform: translateY(-55%) }
+.nvda-strength .st-tick { top: calc(100% + 9px); transform: translateX(-50%) }
+.nvda-strength .st-plot svg { width: 100%; height: 100%; position: absolute; inset: 0; overflow: visible }
+.nvda-strength polyline { stroke: currentColor; stroke-width: 2px; stroke-linejoin: round; vector-effect: non-scaling-stroke; fill: none }
+.nvda-strength polyline.st-s0 { stroke-width: 2.6px }
+.nvda-strength polyline.st-s1 { stroke-dasharray: 8 3 }
+.nvda-strength polyline.st-s2 { stroke-dasharray: 3 3 }
+.nvda-strength .st-cursor { position: absolute; top: 0; height: 100%; border-left: 1px solid var(--st-muted); pointer-events: none }
+.nvda-strength .st-cursor span { position: absolute; width: 9px; height: 9px; border: 2px solid var(--st-card); transform: translate(-55%, -50%); background: currentColor; border-radius: 50% }
+.nvda-strength .st-readout { margin-top: 12px; font-size: 13px }
+.nvda-strength .st-empty { min-height: 160px; display: grid; place-items: center; color: var(--st-muted); text-align: center }
+.nvda-strength .st-pair { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 16px }
+.nvda-strength table { width: 100%; text-align: right; border-collapse: collapse; margin: 14px 0 8px; font-size: 13.5px }
+.nvda-strength :is(th, td) { padding: 7px 4px; font-weight: 530; height: 44px; line-height: 1.4 }
+.nvda-strength th { color: var(--st-sub); font-weight: 490 }
+.nvda-strength th:first-child { text-align: left }
+.nvda-strength thead th { font-size: 12px; height: 32px; color: var(--st-muted) }
+.nvda-strength tbody th small { display: block; font-size: 10.5px }
+.nvda-strength table:not(.st-heat) tbody tr { border-top: 1px solid var(--st-edge) }
+.nvda-strength .st-selected { background: color-mix(in srgb, var(--st-accent) 8%, transparent); color: var(--st-accent) }
+.nvda-strength .st-selected th { color: var(--st-accent) }
+.nvda-strength table.st-heat { border-collapse: separate; border-spacing: 3px; text-align: center; margin-top: 11px }
+.nvda-strength .st-heat :is(th, td) { width: 20%; height: 36px; padding: 6px 2px }
+.nvda-strength .st-heat td { border-radius: 4px; background: color-mix(in srgb, currentColor var(--st-fill, 3%), transparent) }
+.nvda-strength .st-heat tbody th { font-size: 12px }
+.nvda-strength .st-foot { margin-top: 12px }
+.nvda-strength .st-peers { display: grid; grid-template-columns: repeat(4, 1fr); margin: 15px 0 }
+.nvda-strength .st-peers div { display: flex; align-items: center; gap: 6px 14px; flex-wrap: wrap; padding: 3px 16px; border-left: 1px solid var(--st-edge) }
+.nvda-strength .st-peers div:first-child { padding-left: 0; border: none }
+.nvda-strength .st-peers strong { font-size: 16px }
+.nvda-strength .st-peers b { color: var(--st-sub); font-size: 13px }
+.nvda-strength .st-notes { padding-block: 0 }
+.nvda-strength details { padding: 15px 0 }
+.nvda-strength details + details { border-top: 1px solid var(--st-edge) }
+.nvda-strength summary { font-weight: 560; cursor: pointer }
+.nvda-strength summary::marker { color: var(--st-muted) }
+.nvda-strength summary span { padding-left: 14px; font-size: 12px; font-weight: 450; color: var(--st-sub) }
+.nvda-strength details p { font-size: 13px; margin-top: 9px }
+.nvda-strength .st-assume { margin-bottom: 10px }
+
+@container (max-width: 1020px) {
+  .nvda-strength .st-pair { grid-template-columns: minmax(0, 1fr) }
+  .nvda-strength .st-peers div { display: grid; gap: 3px }
+  .nvda-strength .st-heading h3 small { margin-left: 6px }
+  .nvda-strength button { padding-inline: 8px }
+}
+@container (max-width: 760px) {
+  .nvda-strength .st-hero { grid-template-columns: minmax(0, 1fr) }
+  .nvda-strength .st-summary { border-radius: 10px 10px 0 0; border-right: 0; border-bottom: 1px solid var(--st-edge) }
+  .nvda-strength .st-verdict { margin-bottom: 12px }
+  .nvda-strength .st-dates { order: 3; width: 100%; margin: 0; font-size: 12px }
+  .nvda-strength .st-title { justify-content: space-between }
+  .nvda-strength h2 { font-size: 20px }
+  .nvda-strength button { min-height: 36px; padding-inline: 8px }
+}
+@container (max-width: 540px) {
+  .nvda-strength .st-legend { gap: 5px 10px; font-size: 11px }
+  .nvda-strength .st-legend span:not(.st-when)::before { width: 9px; margin-right: 3px }
+  .nvda-strength .st-when { margin: 0; width: 100% }
+  .nvda-strength .st-heading h3 { font-size: 15px }
+  .nvda-strength .st-heading h3 small { font-size: 11px }
+  .nvda-strength table { font-size: clamp(10px, 3.15cqi, 13px); table-layout: fixed }
+  .nvda-strength table:not(.st-heat) th:first-child { width: 13% }
+  .nvda-strength table:not(.st-heat) :is(th, td):last-child { width: 9% }
+  .nvda-strength table:not(.st-heat) :is(th, td) { padding-inline: 1px }
+  .nvda-strength thead th { font-size: 10px }
+  .nvda-strength tbody th small { font-size: 9px }
+  .nvda-strength .st-heat tbody th { font-size: 11px }
+  .nvda-strength .st-peers { grid-template-columns: 1fr 1fr; gap: 14px }
+  .nvda-strength .st-peers div:nth-child(odd) { border: none; padding-left: 0 }
+  .nvda-strength .st-foot { font-size: 11px }
+  .nvda-strength .st-dates { flex-direction: row-reverse; justify-content: flex-end; gap: 3px 12px; font-size: 11px }
+  .nvda-strength .st-heading { gap: 6px }
+  .nvda-strength .st-plot { height: 155px }
+}
+@container (max-width: 360px) {
+  .nvda-strength table:not(.st-heat) thead th { line-height: 1.3 }
+  .nvda-strength table:not(.st-heat) thead th span { display: block }
+  .nvda-strength table:not(.st-heat) thead th:last-child { font-size: 9px }
+  .nvda-strength .st-switch { width: 100% }
+  .nvda-strength button { flex: 1 }
+  .nvda-strength summary span { display: block; padding: 3px 0 0 18px }
+  .nvda-strength .st-tick { font-size: 10px }
+}
+
+/* Standalone preview only. */
+.nvda-strength.st-demo { max-width: 1260px; margin: 0 auto; padding: 12px clamp(10px, 3vw, 32px) 44px }
+.nvda-strength.st-demo #notice:empty { display: none }
+.nvda-strength.st-demo #notice { color: var(--gold); font-size: 13px }
+.nvda-strength .st-banner, .nvda-strength .st-banner :is(h1, div) { display: flex; align-items: center; flex-wrap: wrap; gap: 10px }
+.nvda-strength .st-banner { justify-content: space-between; padding: 6px 0 16px; border-bottom: 1px solid var(--st-edge) }
+.nvda-strength .st-banner img { filter: invert(1) }
+.nvda-strength .st-banner h1 { font-size: 19px; letter-spacing: .01em }
+.nvda-strength .st-banner h1 span { font-size: 14px; font-weight: 460; color: var(--st-muted); border-left: 1px solid var(--st-edge); padding-left: 12px }
+.nvda-strength .st-banner :is(select, button) { background: var(--st-card); border: 1px solid var(--st-edge); font-size: 13px; min-height: 37px; max-width: 100% }
+.nvda-strength .st-banner button { color: var(--st-accent); white-space: nowrap }
+.nvda-strength .st-banner button:disabled { opacity: .65; cursor: wait }
+.nvda-strength .st-banner button[hidden] { display: none }
+.nvda-strength.st-demo input { max-width: 100% }

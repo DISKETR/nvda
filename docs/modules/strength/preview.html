@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; connect-src 'self' https://disketr.github.io; style-src 'self' 'unsafe-inline'">
+  <title>板块相对强弱 · NVDA 研究</title>
+  <link rel="icon" href="../../assets/nv.svg">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="nvda-strength st-demo">
+    <div class="st-banner">
+      <h1><img src="../../assets/nv.svg" width="34" height="34" alt=""> NVDA <span>短线研究</span></h1>
+      <div>
+        <select id="scenario" aria-label="数据场景">
+          <option value="real">真实日线 · daily.csv</option>
+          <optgroup label="合成测试">
+            <option value="lag">合成测试 · 上涨跑输</option>
+            <option value="market">合成测试 · 三者同涨</option>
+            <option value="stock">合成测试 · 个股逆势</option>
+            <option value="weak">合成测试 · 个股独弱</option>
+            <option value="sector">合成测试 · 板块领动</option>
+            <option value="resist">合成测试 · 下跌抗跌</option>
+            <option value="conflict">合成测试 · 短期逆转</option>
+            <option value="gap">合成测试 · SOX 缺日</option>
+            <option value="flat">合成测试 · 相同价格</option>
+            <option value="stale">合成测试 · 数据过期</option>
+            <option value="empty">合成测试 · 无数据</option>
+            <option value="error">合成测试 · 日期错误</option>
+          </optgroup>
+        </select>
+        <button id="refresh" type="button">加载同业</button>
+      </div>
+    </div>
+    <label id="picker" hidden>选择仓库的 docs/data/daily.csv <input id="file" type="file" accept=".csv"></label>
+    <div id="notice" role="status"></div>
+    <div id="strength"></div>
+    <noscript>请启用 JavaScript 查看相对强弱。</noscript>
+  </main>
+  <script src="../../assets/import.js"></script>
+  <script src="../../assets/market-adapter.js"></script>
+  <script src="index.js"></script>
+  <script src="preview.js"></script>
+</body>
+</html>

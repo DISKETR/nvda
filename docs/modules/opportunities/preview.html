@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<title>交易机会跟踪 · NVDA 潮汐研究</title>
+<link rel="icon" href="../../assets/nv.svg">
+<link rel="stylesheet" href="../../assets/style.css">
+<link rel="stylesheet" href="style.css">
+<style>
+  .nvda-opportunities .preview-nav { display:flex; flex-wrap:wrap; gap:12px; align-items:center; border-bottom:1px solid var(--edge); padding:15px 0 }
+  .nvda-opportunities .preview-nav strong { display:flex; align-items:center; gap:10px; font-size:15px; margin-right:auto }
+  .nvda-opportunities .preview-nav img { background:#86c627; padding:3px; border-radius:7px }
+  .nvda-opportunities .preview-nav button { padding:6px 9px; font-size:13px; color:var(--muted) }
+  .nvda-opportunities .preview-nav :is(button:hover,[aria-pressed=true]) { color:var(--teal); background:var(--tint) }
+  .nvda-opportunities .preview-nav div { display:flex; gap:4px; flex-wrap:wrap }
+  .nvda-opportunities .preview-note { display:block; padding:14px 0 19px }
+  @container opportunities (max-width:600px) {
+    .nvda-opportunities .preview-nav { gap:6px }
+    .nvda-opportunities .preview-nav button { padding:6px 5px; font-size:12px }
+    .nvda-opportunities .preview-nav div { order:2; width:100%; justify-content:space-between }
+  }
+</style>
+</head>
+<body>
+<div style="width:min(1320px,94%);margin:0 auto">
+  <div class="nvda-opportunities">
+    <nav class="preview-nav" aria-label="独立预览">
+      <strong><img src="../../assets/nv.svg" alt="" width="29" height="29">NVDA · 潮汐研究</strong>
+      <div>
+        <button data-scene="real">真实日线</button>
+        <button data-scene="synthetic">合成测试</button>
+        <button data-scene="empty">无数据</button>
+        <button data-scene="broken">冲突测试</button>
+      </div>
+      <button id="again">重新挂载 ↻</button>
+    </nav>
+    <small class="preview-note" role="status"></small>
+  </div>
+  <div id="preview"></div>
+</div>
+<script src="../../assets/import.js"></script>
+<script src="../../assets/market-adapter.js"></script>
+<script src="index.js"></script>
+<script src="preview-data.js"></script>
+<script>
+  ;(() => {
+    const note = document.querySelector('.preview-note')
+    const options = document.querySelectorAll('[data-scene]')
+    const api = NVDAResearch.opportunities
+    let current, cleanup, request = 0
+    async function show(scene) {
+      const token = ++request
+      current = scene
+      cleanup?.()
+      options.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.scene === scene)))
+      note.textContent = '正在核对来源…'
+      const {ctx, note: detail} = await opportunityPreview[scene]()
+      if (token !== request) return
+      note.textContent = detail
+      ctx.inputs.opportunities = api.compute(ctx)
+      cleanup = api.mount(document.getElementById('preview'), ctx)
+    }
+    options.forEach(b => b.onclick = () => show(b.dataset.scene))
+    document.getElementById('again').onclick = () => show(current)
+    show('synthetic')
+  })()
+</script>
+</body>
+</html>

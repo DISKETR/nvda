@@ -1,0 +1,148 @@
+'use strict'
+// Optional Playwright check. Run after starting the local preview on 8314.
+const assert = require('node:assert/strict')
+const launch = require('../../pa.cjs')
+const {events} = require('./breakout.cjs')
+const url = 'http://127.0.0.1:8314/modules/opportunities/preview.html'
+const key = 'tidal-nvda:v1:opportunities:paper:demo-v1'
+
+;(async () => {
+  const browser = await launch()
+  const errors = []
+  try {
+    const context = await browser.newContext({viewport:{width: 1440, height: 960}, timezoneId: 'Asia/Shanghai'})
+    context.on('page', page => page.on('pageerror', e => errors.push(e.message)))
+    const p = await context.newPage()
+    p.setDefaultTimeout(4000)
+    const ready = page => page.waitForSelector('#preview .op-actions .op-btn:not(:disabled)')
+    const text = selector => p.locator(selector).innerText()
+    const click = name => p.getByRole('button', {name, exact:true}).click()
+    const record = async (price, qty, reason) => {
+      await p.fill('input[name=price]', String(price))
+      if (qty) await p.fill('input[name=qty]', String(qty))
+      await p.fill('input[name=reason]', reason)
+      await p.click('button[type=submit]')
+    }
+    const log = () => p.evaluate(k => JSON.parse(localStorage.getItem(k)).events, key)
+    const upload = contents => p.setInputFiles('input[type=file]', {
+      name:'audit.json', mimeType:'application/json', buffer:Buffer.from(contents)
+    })
+    await p.goto(url)
+    await ready(p)
+    assert.equal((await log()).length, 18)
+    for (const width of [1440, 1024, 768, 390, 320]) {
+      await p.setViewportSize({width, height:844})
+      assert.equal(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, 'overflow at ' + width)
+      assert.equal(await p.locator('.op-detail').isVisible(), true)
+    }
+    await click('已退出 2')
+    await p.getByRole('button', {name:/BR-021 · 01-16/}).focus()
+    await p.keyboard.press('Enter')
+    assert.match(await text('.op-results'), /−\$5\.00/)
+    assert.equal(await p.locator('.op-timeline li').count(), 4)
+    await click('无数据')
+    await ready(p)
+    assert.match(await text('.op-list'), /暂无交易机会/)
+    await click('冲突测试')
+    await ready(p)
+    assert.match(await text('.op-warnings'), /CONFLICT/)
+    await click('真实日线')
+    await p.waitForFunction(() => document.querySelector('.preview-note').textContent.includes('daily.csv'))
+    assert.equal(await p.locator('tbody tr').count(), 0)
+    await click('合成测试')
+    for (let i = 0; i < 3; i++) await click('重新挂载 ↻')
+    await ready(p)
+    assert.equal(await p.locator('#preview .nvda-opportunities').count(), 1)
+    assert.equal((await log()).length, 18)
+    await p.setViewportSize({width:1440, height:960})
+    const another = await context.newPage()
+    await another.goto(url)
+    await ready(another)
+    await record(0, 2, '不合法的价格')
+    assert.match(await text('.op-message'), /PRICE/)
+    await record(102, 2, '预览后取消')
+    await click('取消')
+    assert.equal((await log()).length, 18)
+    const literal = '<img src=x onerror="alert(1)">'
+    await record(102, 2, literal)
+    assert.equal(await p.locator('#preview img').count(), 0)
+    await click('确认登记成交')
+    await p.getByText('已保存成交记录。').waitFor()
+    assert.equal((await log()).at(-1).type, 'FILLED')
+    assert.equal((await log()).at(-1).at, '2025-01-22T16:00:00.000Z')
+    await another.getByText(literal).waitFor({timeout:4000})
+    await another.close()
+    await p.reload()
+    await ready(p)
+    assert.equal(await p.inputValue('input[name=qty]'), '2')
+    assert.equal(await p.locator('#preview img').count(), 0)
+    assert.ok((await text('.op-timeline')).includes(literal))
+    await record(97, null, '退出测试')
+    assert.equal((await log()).length, 19)
+    await click('确认登记退出')
+    await p.getByText('已保存退出记录。').waitFor()
+    assert.equal((await log()).at(-1).type, 'EXITED')
+    assert.match(await text('.op-results'), /−\$10\.00/)
+    await click('手工登记')
+    await ready(p)
+    assert.doesNotMatch(await text('.op-timeline'), /退出测试/)
+    await record(100, 1, '手工成交')
+    await click('确认登记成交')
+    await p.getByText('已保存成交记录。').waitFor()
+    assert.match(await text('.op-timeline'), /手工登记/)
+    assert.equal((await log()).length, 20)
+    await click('纸上模拟')
+    await ready(p)
+    const [download] = await Promise.all([p.waitForEvent('download'), click('导出 JSON')])
+    const exported = require('node:fs').readFileSync(await download.path(), 'utf8')
+    assert.deepEqual(JSON.parse(exported).events, await log())
+    await upload('{')
+    await p.locator('.op-message.op-error').waitFor()
+    assert.equal((await log()).length, 20)
+    await upload(exported)
+    await p.getByText(/跳过重复 20 条/).waitFor()
+    await click('确认合并')
+    await p.getByText(/已合并日志/).waitFor()
+    assert.equal((await log()).length, 20)
+    const result = await p.evaluate(async history => {
+      const api = NVDAResearch.opportunities
+      const root = document.querySelector('#preview')
+      const asOf = history.at(-1).at
+      const ctx = {asOf, sessionDate: '2025-01-16', phase:'post', inputs:{},
+        config:{datasetId:'test-stale', mode:'paper', events:history.slice(0,4)}}
+      await api.appendEvents('test-stale', history.slice(0,5), 'paper')
+      ctx.inputs.patterns = {data:{events:[{...history[3], setupId:history[0].setupId, at:asOf, eventId:'risk'}]}}
+      ctx.inputs.opportunities = api.compute(ctx)
+      const old = api.mount(root, ctx)
+      const release = api.mount(root, ctx)
+      old()
+      await new Promise(resolve => requestAnimationFrame(resolve))
+      const visible = root.innerText
+      release()
+      return [visible, root.childElementCount]
+    }, events)
+    assert.match(result[0], /登记全额退出/)
+    assert.match(result[0], /止损预警/)
+    assert.equal(result[1], 0)
+    await p.evaluate(async history => {
+      const api = NVDAResearch.opportunities
+      const root = document.querySelector('#preview')
+      const datasetId = 'delta'
+      await api.appendEvents(datasetId, history.slice(0,2))
+      const ctx = {asOf: history[2].at, sessionDate:'2025-01-15', phase:'post',
+        inputs:{patterns:{data:{events:history.slice(2,4)}}}, config:{datasetId}}
+      api.mount(root, ctx)
+    }, events)
+    await ready(p)
+    const delta = await text('#preview')
+    assert.match(delta, /登记全额成交/)
+    assert.doesNotMatch(delta, /TRANSITION/)
+    await p.evaluate(k => localStorage.setItem(k, '{'), key)
+    await p.reload()
+    await p.getByText(/本地日志损坏/).waitFor()
+    assert.equal(await p.evaluate(k => localStorage.getItem(k), key), '{')
+    assert.equal(await p.locator('fieldset button').isDisabled(), true)
+    assert.deepEqual(errors, [])
+    console.log('Browser verified: layout, keyboard, modes, confirmation, storage, import, remount and stale decisions.')
+  } finally { await browser.close() }
+})().catch(error => { console.error(error); process.exitCode = 1 })

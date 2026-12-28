@@ -1,0 +1,156 @@
+.nvda-regime {
+  --rg-bg: var(--bg, #0b1016);
+  --rg-panel: var(--panel, #121a23);
+  --rg-edge: var(--edge, #263340);
+  --rg-ink: var(--fg, #edf2f8);
+  --rg-body: var(--sub, #c0ccda);
+  --rg-gray: var(--muted, #97a9bd);
+  --rg-teal: var(--teal, #42d8bd);
+  --rg-blue: var(--blue, #82b5ff);
+  --rg-gold: var(--gold, #f3b960);
+  --rg-violet: var(--violet, #ac94ff);
+  color: var(--rg-ink);
+  font: 13.5px/1.6 Inter, "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.nvda-regime *, .nvda-regime { box-sizing: border-box }
+.nvda-regime.rg-card {
+  background: var(--rg-panel);
+  border: 1px solid var(--rg-edge);
+  border-radius: 14px;
+  container: regime / inline-size;
+  padding: 0 clamp(14px, 2.5vw, 28px);
+}
+.nvda-regime :is(h2,h3,p,dl,dt,dd) { margin: 0; line-height: 1.6 }
+.nvda-regime h2, .nvda-regime h3, .nvda-regime b { font-weight: 600 }
+.nvda-regime h2 { display: flex; align-items: center; gap: 12px; font-size: 17px }
+.nvda-regime h3 { font-size: 15px }
+.nvda-regime p { color: var(--rg-body) }
+.nvda-regime .rg-line { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 6px 12px }
+.nvda-regime .rg-sub, .nvda-regime .rg-foot, .nvda-regime .rg-axis { color: var(--rg-gray); font-size: 12px }
+.nvda-regime .rg-head { padding: 16px 0; border-bottom: 1px solid var(--rg-edge) }
+.nvda-regime .rg-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--rg-gold); font-weight: 500 }
+.nvda-regime .rg-badge::before { content: ""; height: 6px; width: 6px; border-radius: 50%; background: currentColor }
+.nvda-regime .rg-badge[data-status="ok"] { color: var(--rg-teal) }
+.nvda-regime .rg-notice { background: color-mix(in srgb,var(--rg-gold) 8%,transparent); color: var(--rg-gold); margin-top: 14px; padding: 10px 12px; border-radius: 6px }
+.nvda-regime .rg-overview { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); padding: 22px 0; gap: 3.5%; align-items: center }
+.nvda-regime .rg-lead { display: flex; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 5px }
+.nvda-regime [data-state="trend_up"] { --rg-tone: var(--up, #31d0a0) }
+.nvda-regime [data-state="trend_down"] { --rg-tone: var(--down, #fc7486) }
+.nvda-regime [data-state="range"] { --rg-tone: var(--rg-blue) }
+.nvda-regime [data-state="panic"] { --rg-tone: var(--rg-gold) }
+.nvda-regime [data-state="unknown"] { --rg-tone: var(--rg-gray) }
+.nvda-regime [data-state] { color: var(--rg-tone) }
+.nvda-regime .rg-lead strong { font-size: 32px; line-height: 1.3; font-weight: 650 }
+.nvda-regime .rg-lead span { font-size: 14px; color: var(--rg-body) }
+.nvda-regime .rg-focus { color: var(--rg-teal); font-weight: 560; margin-top: 16px }
+.nvda-regime .rg-reason { margin: 9px 0 15px; line-height: 1.85; color: var(--rg-ink) }
+.nvda-regime .rg-fact { display: grid; grid-template-columns: max-content 1fr; gap: 12px; color: var(--rg-body); margin-top: 9px; font-size: 13px }
+.nvda-regime .rg-fact b { font-weight: 500; color: var(--rg-gray) }
+.nvda-regime .rg-reason + .rg-fact b { color: var(--rg-gold) }
+.nvda-regime .rg-empty { text-align: center; padding: 4em 0; color: var(--rg-gray) }
+.nvda-regime .rg-history { min-width: 0; border-left: 1px solid var(--rg-edge); padding-left: 5.8% }
+.nvda-regime .rg-legend { display: flex; flex-wrap: wrap; gap: 3px 16px; font-size: 12px; margin: 10px 0 18px }
+.nvda-regime .rg-close { color: var(--rg-teal) }
+.nvda-regime .rg-ma20 { color: var(--rg-gold) }
+.nvda-regime .rg-ma50 { color: var(--rg-violet) }
+.nvda-regime .rg-graph { padding-right: 53px }
+.nvda-regime .rg-plot { position: relative; height: 122px }
+.nvda-regime .rg-plot svg { position: absolute; width: 100%; height: 100%; inset: 0 }
+.nvda-regime .rg-plot path { fill: none; stroke: currentColor; stroke-linecap: round; stroke-linejoin: round; stroke-width: 1.5px }
+.nvda-regime .rg-plot path.rg-close { stroke-width: 2.25px }
+.nvda-regime .rg-tick { position: absolute; right: -53px; left: 0; display: flex; align-items: center; gap: 9px; color: var(--rg-gray); font-size: 11px; transform: translateY(-50%) }
+.nvda-regime .rg-tick::before { content: ""; flex: 1; border-bottom: 1px dashed var(--rg-edge) }
+.nvda-regime .rg-cursor { position: absolute; top: 0; bottom: 0; width: 1px; background: color-mix(in srgb,var(--rg-gray) 60%,transparent) }
+.nvda-regime .rg-cursor i { position: absolute; border-radius: 50%; width: 9px; height: 9px; background: var(--rg-teal); border: 2px solid var(--rg-panel); transform: translate(-50%,-50%) }
+.nvda-regime .rg-band { display: flex; gap: 2px; padding-top: 10px }
+.nvda-regime .rg-band button {
+  display: grid; place-items: center; cursor: pointer; flex: 1; min-width: 0; height: 28px;
+  font: 600 13px/1 system-ui; border: 0; padding: 0; border-radius: 3px;
+  background: color-mix(in srgb,var(--rg-tone) 13%,transparent);
+}
+.nvda-regime .rg-band button:is(:hover,[aria-pressed="true"]) { background: var(--rg-tone); color: var(--rg-bg) }
+.nvda-regime :is(button,summary,select,input):focus-visible { outline: 2px solid var(--rg-teal); outline-offset: 2px; z-index: 1 }
+.nvda-regime .rg-axis { margin: 6px 0; font-size: 11px }
+.nvda-regime .rg-readout { display: flex; flex-wrap: wrap; gap: 2px 12px; color: var(--rg-body); font-size: 12px }
+.nvda-regime .rg-controls { flex-wrap: nowrap; gap: 5px; justify-content: flex-start }
+.nvda-regime .rg-controls button { display: none; border: 1px solid var(--rg-edge); background: none; border-radius: 5px; width: 34px; height: 34px; color: var(--rg-teal); cursor: pointer; font-size: 20px; flex-shrink: 0 }
+.nvda-regime .rg-controls button:disabled { opacity: .45; cursor: default }
+.nvda-regime .rg-policy { border-block: 1px solid var(--rg-edge); padding: 16px 0 10px }
+.nvda-regime .rg-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); column-gap: 4%; margin-top: 6px }
+.nvda-regime .rg-rule { display: grid; grid-template-columns: max-content 94px 1fr; gap: 10px; align-items: center; padding: 9px 0 }
+.nvda-regime .rg-rule b { font-size: 13px; font-weight: 500 }
+.nvda-regime .rg-rule .rg-sub { color: var(--rg-body) }
+.nvda-regime .rg-tag { font-size: 12px; line-height: 23px; padding: 0 8px; background: color-mix(in srgb,currentColor 10%,transparent); border-radius: 4px }
+.nvda-regime [data-policy="allow"] { color: var(--rg-teal) }
+.nvda-regime [data-policy="watch"] { color: var(--rg-gold) }
+.nvda-regime [data-policy="block"] { color: #ff8b99 }
+.nvda-regime .rg-details summary { list-style: none; display: flex; align-items: center; gap: 10px; padding: 14px 0; cursor: pointer }
+.nvda-regime .rg-details summary::-webkit-details-marker { display: none }
+.nvda-regime .rg-details summary::after { content: "＋"; color: var(--rg-teal); font-size: 18px; line-height: 1; margin-left: auto }
+.nvda-regime .rg-details[open] summary::after { content: "−" }
+.nvda-regime .rg-details h3 { margin: 18px 0 6px }
+.nvda-regime .rg-checks, .nvda-regime .rg-sources { margin-bottom: 10px; font-size: 13px }
+.nvda-regime .rg-checks > div, .nvda-regime .rg-sources > div { display: grid; align-items: center; gap: 4px 10px; padding: 8px 0; border-top: 1px solid var(--rg-edge) }
+.nvda-regime .rg-checks > div { grid-template-columns: 18% 32% 1fr }
+.nvda-regime .rg-checks dd:first-of-type { color: var(--rg-teal) }
+.nvda-regime .rg-sources > div { grid-template-columns: 10% 13% 16% 12% 12% 1fr }
+.nvda-regime .rg-foot { padding: 12px 0; border-top: 1px solid var(--rg-edge) }
+.nvda-regime .rg-details[open] { padding-bottom: 12px }
+.nvda-regime .rg-details p { margin-top: 5px }
+
+@container regime (max-width: 790px) {
+  .nvda-regime .rg-overview { grid-template-columns: 1fr; gap: 18px; padding: 18px 0 }
+  .nvda-regime .rg-history { border-left: 0; border-top: 1px solid var(--rg-edge); padding: 14px 0 0 }
+  .nvda-regime .rg-graph { padding-right: 0 }
+  .nvda-regime .rg-tick { right: 0; font-size: 0 }
+  .nvda-regime .rg-grid { grid-template-columns: 1fr }
+  .nvda-regime .rg-rule:nth-child(even) { order: 1 }
+  .nvda-regime .rg-sources > div { grid-template-columns: 1fr 1fr 1.4fr }
+  .nvda-regime .rg-checks > div { grid-template-columns: 1fr 1.7fr }
+  .nvda-regime .rg-checks .rg-sub { grid-column: 1 / -1 }
+}
+@container regime (max-width: 470px) {
+  .nvda-regime .rg-controls { justify-content: space-between }
+  .nvda-regime .rg-controls button { display: grid; place-content: center }
+  .nvda-regime .rg-lead strong { font-size: 27px }
+  .nvda-regime .rg-head { padding: 12px 0 }
+  .nvda-regime .rg-legend { gap: 4px 10px }
+  .nvda-regime .rg-rule { grid-template-columns: max-content 1fr; gap: 2px 10px; padding: 7px 0 }
+  .nvda-regime .rg-tag { grid-row: span 2 }
+  .nvda-regime .rg-band { gap: 1px }
+  .nvda-regime .rg-band button { height: 36px; font-size: 11px }
+  .nvda-regime .rg-checks > div { grid-template-columns: 1fr }
+  .nvda-regime .rg-readout { gap: 2px 8px }
+}
+
+/* Only preview.html supplies the stage and sample distribution. */
+.nvda-regime.rg-stage { width: min(1140px, 94%); margin: 0 auto; padding: 28px 0 40px }
+.nvda-regime.rg-stage [hidden] { display: none }
+.nvda-regime .rg-top h1, .nvda-regime .rg-modes { display: flex; align-items: center; gap: 10px }
+.nvda-regime .rg-top h1 { font-size: 21px; font-weight: 660 }
+.nvda-regime .rg-top img { background: #8bcc29; border-radius: 7px; padding: 4px }
+.nvda-regime .rg-top h1 span { border-left: 1px solid var(--rg-edge); padding-left: 12px; margin-left: 4px; font-size: 15px; color: var(--rg-body); font-weight: 500 }
+.nvda-regime .rg-modes { color: var(--rg-gray); font-size: 13px }
+.nvda-regime .rg-modes select { background: var(--rg-panel); color: var(--rg-ink); padding: 8px 10px }
+.nvda-regime .rg-toolbar { font-size: 12px; color: var(--rg-gray); margin: 16px 0 10px; min-height: 28px }
+.nvda-regime .rg-toolbar [data-test="true"] { color: var(--rg-gold) }
+.nvda-regime .rg-button { padding: 4px 9px; border: 1px solid var(--rg-edge); color: var(--rg-teal); border-radius: 6px }
+.nvda-regime .rg-button:hover { background: var(--rg-panel) }
+.nvda-regime .rg-button:disabled { color: var(--rg-gray); cursor: wait }
+.nvda-regime #file { max-width: 100% }
+.nvda-regime #problem { color: var(--rg-gold); padding-bottom: 12px }
+.nvda-regime .rg-distribution { margin-top: 16px; border-radius: 14px; padding: 16px clamp(14px, 2.5vw, 28px); background: var(--rg-panel); border: 1px solid var(--rg-edge) }
+.nvda-regime .rg-distribution h2 { font-size: 15px }
+.nvda-regime #segments { display: flex; gap: 3px; height: 8px; border-radius: 3px; overflow: hidden; margin: 14px 0 10px }
+.nvda-regime #segments span { background: var(--rg-tone) }
+.nvda-regime #counts { display: flex; flex-wrap: wrap; gap: 4px 17px; font-size: 13px }
+.nvda-regime .rg-distribution p { margin-top: 8px }
+@media (max-width: 560px) {
+  .nvda-regime.rg-stage { padding-top: 16px }
+  .nvda-regime .rg-top { gap: 16px }
+  .nvda-regime .rg-modes { width: 100%; justify-content: space-between }
+  .nvda-regime .rg-toolbar { margin-top: 8px }
+}

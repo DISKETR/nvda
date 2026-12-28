@@ -66,3 +66,15 @@ node tests/fixtures/sessions/full-browser.cjs
 ```
 
 本地已用五组提交做只读联调，覆盖 251 日、候选去重、触发状态恢复、次日失效、休市只读、部分缺席、按键回测及 320 像素窄屏。单分支默认测试在同级文件缺失时跳过真实目录联调，仍执行模拟接口与降级断言。合并后还需用实际目录和部署后的子路径复测。
+
+## 单链发布与恢复
+
+[采集脚本和调度说明](../scripts/nvda_sessions/README.md) 列出了夏冬 UTC、半日市、重试、禁用和恢复策略。页面与工作流各自独立提交，请在同一次上线中包含两者。保留旧工作流的 22:23 UTC 收盘复查和次日 00:31 UTC 夜间复查。阶段任务仅写运行器上的 Pages 产物与缓存。日线相同且快照变化也触发更新。首发校验旧站和日线，后续以已发布页面中的日期、条数和摘要核对线上历史及缓存前缀。无法复原历史就停止发布。
+
+```sh
+node scripts/nvda_sessions/collect.cjs --dry-run --at=2026-12-24T18:45:00Z
+node tests/fixtures/sessions/collector.cjs
+NVDA_SESSIONS_DISABLED=true node scripts/nvda_sessions/collect.cjs --dry-run
+```
+
+本地演练不写发布文件。仓库 Actions 变量 `NVDA_SESSIONS_DISABLED=true` 暂停新增公共快照并保留旧历史。线上更改 `NVDA_SESSION_SCHEDULE` 时同步调整工作流 UTC cron。仅在合并部署后核对真实调度与延迟、公开源连通性、发布摘要、冷缓存恢复、日线未变时的阶段发布和 Pages 缓存刷新。实际网页缺盘前成交、分钟线、VWAP、实时量或可信消息时，缺口保留。

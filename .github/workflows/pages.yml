@@ -4,6 +4,17 @@ on:
     branches: [main]
   workflow_dispatch:
   schedule:
+    # UTC. First minute is the target, second is a retry. The planner
+    # rejects the other DST offset, wrong close, holidays and expired phases.
+    - cron: '10,20 13 * * 1-5'
+    - cron: '10,20 14 * * 1-5'
+    - cron: '0,15 16 * * 1-5'
+    - cron: '0,15 17 * * 1-5'
+    - cron: '45,55 17 * * 1-5'
+    - cron: '45,55 18 * * 1-5'
+    - cron: '45,55 20 * * 1-5'
+    - cron: '45,55 21 * * 1-5'
+    # Retain the existing daily close and overnight rechecks.
     - cron: '23 22 * * 1-5'
     - cron: '31 0 * * 2-6'
 
@@ -17,7 +28,11 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 10
+    env:
+      SESSION_CRON: ${{ github.event.schedule }}
+      NVDA_SESSIONS_DISABLED: ${{ vars.NVDA_SESSIONS_DISABLED }}
+      NVDA_SESSION_SCHEDULE: ${{ vars.NVDA_SESSION_SCHEDULE }}
     outputs:
       publish: ${{ steps.refresh.outputs.publish }}
     steps:
@@ -27,40 +42,64 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Match the scheduled UTC slot to the New York session
+        id: slot
+        run: node scripts/nvda_sessions/collect.cjs --plan
       - name: Test sources, decisions and outcomes
+        if: steps.slot.outputs.mode != 'skip'
         run: |
           for t in tests/*-test.cjs; do node "$t"; done
+          node tests/public-data.cjs
           python3 -m unittest discover -s scripts -p 'test_refresh.py'
+      - name: Restore the last session archive
+        if: steps.slot.outputs.mode != 'skip'
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/sessions.json
+          key: sessions-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: sessions-v1-
       - name: Restore the last successful Yahoo daily snapshot
+        if: steps.slot.outputs.mode != 'skip'
         uses: actions/cache/restore@v4
         with:
           path: .cache/daily.csv
           key: closing-v1-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: closing-v1-
       - name: Check last settlement and refresh
-        id: refresh
+        id: daily
+        if: steps.slot.outputs.mode != 'skip'
         env:
-          EVENT: ${{ github.event_name }}
+          MODE: ${{ steps.slot.outputs.mode }}
         run: |
           mkdir -p .cache
           python3 scripts/restore.py
           cp docs/data/daily.csv .cache/previous.csv
-          publish=true
           if python3 scripts/refresh.py --output docs/data/daily.csv; then
             if ! cmp -s docs/data/daily.csv .cache/previous.csv; then
               cp docs/data/daily.csv .cache/daily.csv
               echo 'changed=true' >> "$GITHUB_OUTPUT"
-            elif [ "$EVENT" = schedule ]; then
-              publish=false
             fi
           else
             echo "::warning::Yahoo unavailable or validation failed. Retain verified closing series."
-            if [ "$EVENT" = schedule ]; then exit 1; fi
+            # Preserve the original scheduled settlement failure policy.
+            # A separate stage may record an explicitly pending close.
+            if [ "$MODE" = daily ]; then exit 1; fi
           fi
-          node tests/public-data.cjs
-          echo "publish=$publish" >> "$GITHUB_OUTPUT"
+      - name: Validate refreshed closes and append public session evidence
+        if: steps.slot.outputs.mode != 'skip'
+        id: sessions
+        run: node scripts/nvda_sessions/collect.cjs --ci
+      - name: Publish changed evidence even when the daily CSV is unchanged
+        if: steps.slot.outputs.mode != 'skip'
+        id: refresh
+        run: echo "publish=${{ github.event_name != 'schedule' || steps.daily.outputs.changed == 'true' || steps.sessions.outputs.changed == 'true' }}" >> "$GITHUB_OUTPUT"
       - uses: actions/cache/save@v4
-        if: steps.refresh.outputs.changed == 'true'
+        if: steps.sessions.outputs.changed == 'true'
+        with:
+          path: .cache/sessions.json
+          key: sessions-v1-${{ github.run_id }}-${{ github.run_attempt }}
+      - uses: actions/cache/save@v4
+        if: steps.daily.outputs.changed == 'true'
         with:
           path: .cache/daily.csv
           key: closing-v1-${{ github.run_id }}-${{ github.run_attempt }}
@@ -72,9 +111,9 @@ jobs:
         run: |
           python3 - <<'PYTHON'
           import os, pathlib, re
-          for name in ('index.html', 'Tidal-NVDA.html'):
+          for name in ('index.html', 'Tidal-NVDA.html', 'lab.html'):
               page=pathlib.Path('docs', name)
-              page.write_text(re.sub(r'(assets/[a-z.-]+\.(?:css|js))"', r'\g<1>?v='+os.environ['GITHUB_SHA'][:10]+'"', page.read_text()))
+              page.write_text(re.sub(r'((?:assets|modules/sessions)/[a-z.-]+\.(?:css|js))"', r'\g<1>?v='+os.environ['GITHUB_SHA'][:10]+'"', page.read_text()))
           PYTHON
       - uses: actions/upload-pages-artifact@v3
         if: steps.refresh.outputs.publish == 'true'

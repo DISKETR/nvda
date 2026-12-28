@@ -161,5 +161,6 @@ async function run() {
   console.log('Sessions calendar, cutoff, evidence changes and immutable revisions OK')
   await require('./fixtures/sessions/public.cjs')()
   await require('./fixtures/sessions/engines.cjs')()
+  await require('./fixtures/sessions/collector.cjs')()
 }
 run().catch(error => { console.error(error); process.exitCode = 1 })

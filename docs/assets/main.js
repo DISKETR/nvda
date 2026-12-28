@@ -82,7 +82,7 @@ function handle(cmd){
 document.addEventListener('click',e=>{let t=e.target.closest('[data-do]');if(t)handle(t.dataset.do);if(e.target===$('dialog')){let r=$('dialog').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hideModal()}})
 document.addEventListener('change',e=>{let t=e.target,c=t.dataset.c;if(t.id==='dailyFile')return stageCsv(t)
  if(c==='tradeDay')return applyBiasCmd('session',t.value)
- if(c==='bFilter'){let n=+t.value,d=seriesForPage().slice(20).reverse().find(d=>!n||d.dir===[null,1,-1,0,null][n]);return change({bFilter:n,bPage:0,bi:d?.i})}
+ if(c==='bFilter'){let n=+t.value,d=journalRows(seriesForPage(),n)[0];return change({bFilter:n,bPage:0,bi:d?.i})}
  if(t.id==='result')S.result=t.value;if(!c)return;if(c.startsWith('filter:'))change({filters:{...S.filters,[c.split(':')[1]]:t.value}});else change({[c]:t.value})})
 document.addEventListener('input',e=>{if(e.target.id==='find')results(e.target.value);if(e.target.id==='note')S.draft=e.target.value})
 document.addEventListener('keydown',e=>{if(!LIVE&&(e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='k'&&!['replay','daily','journal'].includes(S.page)){e.preventDefault();showModal('search')}else if(e.key==='Escape'){e.preventDefault();back()}else if(e.key==='Enter'&&e.target.id==='find')$('results').querySelector('button')?.click()})

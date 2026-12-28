@@ -11,20 +11,29 @@ const expired=()=>!liveLast()||!expected()||liveLast().date!==expected()
 const rateText=v=>Number.isFinite(v)?'<span class="'+dir(v)+'">'+signed(v)+'%</span>':'—'
 const safeFmt=(v,n=2)=>Number.isFinite(v)?fmt(v,n):'—'
 const netNav=[['live','layout-dashboard','研究总览'],['daily','compass','每日研判'],['tape','chart-candlestick','行情与同业'],['wire','newspaper','新闻与事件'],['journal','history','逐日验证'],['proof','database','数据与来源']]
+function peerWatch(){
+ const list=['daily','journal'].includes(S.page)?[]:desk.m?.peers||[]
+ if(!list.length)return ''
+ return `<div class="watch"><div>同业报价 · 美东时间</div>${list.map(q=>{
+  const when=esc(q.time?etStamp(q.time).slice(5,16):q.date.slice(5))
+  const session=esc(q.session)+(q.stale?' · 较早':'')
+  return btn('peer:'+esc(q.symbol),'<b>'+esc(q.symbol)+'</b>'+rateText(q.pct)+'<small>'+when+' · '+session+'</small>','watchline peer-quote',esc(q.symbol)+' '+esc(q.date)+' '+session+'，查看报价')
+ }).join('')}</div>`
+}
 function liveNav(){
  const navButton=([k,g,t])=>btn('go:'+k,ic(g,18)+'<span>'+t+'</span>','navitem '+(S.page===k?'active':''),t)
- const list=['daily','journal'].includes(S.page)?[]:desk.m?.peers||[]
  return `<aside class="rail">
  <div class="railflow"><div class="navlabel">英伟达研究</div>${netNav.map(navButton).join('')}
  <div class="navlabel">专题与验证</div>
  ${navURL(auditURL,'flask-conical','策略复核')+navURL(archiveURL,'book-open-text','历史研究案例')+navURL('Tidal-Design.html','layers-3','设计报告')}
- ${list.length?`<div class="watch"><div>同业报价</div>${list.map(q=>btn('go:tape','<i class="dot"></i><b>'+esc(q.symbol)+'</b>'+rateText(q.pct),'watchline',esc(q.session)+' · '+esc(q.date))).join('')}<small>${esc(list[0].date)} · 详见行情</small></div>`:''}</div>
+ <div id="peerWatch">${peerWatch()}</div></div>
  <div class="railend">${btn('color',ic('arrow-left-right',17)+'<span>'+(red?'红涨绿跌':'绿涨红跌')+'</span>','navitem','切换涨跌颜色')+btn('theme',ic(light?'moon':'sun',17)+'<span>'+(light?'深色模式':'浅色模式')+'</span>','navitem','切换主题')}</div></aside>`
 }
+const checkStatus=()=>desk.preview?'收盘快照':desk.checking?'正在核对来源':desk.loaded?'上次检查 '+etStamp(desk.loaded):'载入数据'
 function liveTop(){
- const back=S.page==='live'?ib('collapse','panel-left','折叠导航','noMobile'):ib('back','arrow-left','返回')
+ const back=S.page==='live'?ib('collapse','panel-left',collapsed?'展开导航':'折叠导航','noMobile'):ib('back','arrow-left','返回')
  return `<header class="liveTop"><div class="crumb">${back}${btn('go:live','NVDA','liveCrumb')}<span>/</span><b>${LIVE_NAMES[S.page]}</b></div>
- <div class="righttools">${navURL(archiveURL,'book-open-text','历史案例','modebtn')}<span class="noMobile muted">${desk.preview?'收盘快照':desk.checking?'正在核对来源':desk.loaded?'上次检查 '+etStamp(desk.loaded):'载入数据'}</span>
+ <div class="righttools">${navURL(archiveURL,'book-open-text','历史案例','modebtn')}<span class="noMobile muted" id="checkStatus">${checkStatus()}</span>
  ${ib('refreshDesk','refresh-cw','重新加载公开数据',desk.checking?'spinning':'')+ib('theme',light?'moon':'sun','切换主题')}</div></header>`
 }
 function liveShell(){
@@ -59,13 +68,26 @@ function liveCommand(a,v){
    document.querySelector('#relativePlot [aria-pressed="true"]')?.focus({preventScroll:true})
   }
   return true
+ case 'verifySide':{
+  const b=biasNow(),bFilter=b.dir===1?1:b.dir===-1?2:0
+  const pos=journalRows(seriesForPage(),bFilter).findIndex(x=>x.i===b.i)
+  if(pos>=0)go('journal',0,{bi:b.i,bFilter,bPage:Math.floor(pos/10)})
+  return true
+ }
+ case 'peer':{
+  if(!desk.m?.peers?.some(q=>q.symbol===v))return true
+  if(S.page!=='tape')go('tape',0,{peer:v})
+  else change({peer:v})
+  $('peerQuotes')?.scrollIntoView({block:'center'})
+  return true
+ }
  case 'financial':{const target=$('reportFacts');if(target)target.scrollIntoView({block:'center'});return true}
  case 'refreshDesk':refreshDesk();return true
  case 'go':if(!Object.hasOwn(LIVE_NAMES,v))return true
   if(v===S.page){scrollTo(0,0);return true}
   if(v==='daily'&&S.page==='journal'||v==='journal'&&S.page==='daily'){applyBiasCmd('btab',+(v==='journal'));return true}
   go(v);return true
- case 'span':change({days:+v,zoom:{}});return true
+ case 'span':change({days:+v,chartDay:null,zoom:{}});return true
  case 'lens':change({lens:+v,zoom:{}});return true
  case 'wireFilter':change({wireFilter:+v,limit:12});return true
  case 'moreNews':change({limit:(S.limit||12)+12});return true
@@ -78,10 +100,10 @@ function publicSummary(){
  const b=liveLast()
  if(!b)return noClose()
  return `<section class="panel todaybias">
- <div class="twocol"><h2>${ic('compass',18)} 收盘研判 <small>1–5 日</small></h2>${more('go:daily','查看依据')}</div>
- <div class="b-lead">${btn('go:daily',`<strong class="${dailyTone(b.dir)}">${ic(biasMark(b),23)}${b.name}</strong><b>${b.action}</b>`,'biasTitle')}<small>${biasChange(b,synced.biases)}　·　${b.date}</small></div>
+ <div class="twocol"><h2>${ic('compass',18)} 收盘研判 <small>${b.date} · 1–5 日</small></h2>${more('go:daily','查看依据')}</div>
+ <div class="b-lead">${btn('go:daily',`<strong class="${dailyTone(b.dir)}">${ic(biasMark(b),23)}${b.name}</strong><b>${b.action}</b>`,'biasTitle')}<small>${publicChange(b)}</small></div>
  <div class="b-points">
- ${[['依据','teal',b.why],['条件','blue',b.action.startsWith('等待放量')?'收盘'+(b.dir>0?'高于 $'+fmt(b.upper):'低于 $'+fmt(b.lower))+'，且量比至少为 1。':b.reason],['失效','gold',b.dir?b.invalid+'，原判断失效。':'尚未确立方向，暂不设失效位。']].map(([t,c,s])=>btn('go:daily',label(t,c)+'<span>'+s+'</span>'+arrow,'b-line')).join('')}
+ ${[['依据','teal',b.why],['条件','blue',publicCondition(b)],['失效','gold',b.dir?b.invalid+'，原判断失效。':'尚未确立方向，暂不设失效位。']].map(([t,c,s])=>btn('go:daily',label(t,c)+'<span>'+s+'</span>'+arrow,'b-line')).join('')}
  ${compareLine(closeEvidence(b))}
  </div><div class="b-foot">${btn('go:journal',ic('history',15)+' 逐日验证','more')}<a href="${auditURL}" class="more">价格规则 · 优势未证实 ${arrow}</a></div></section>`
 }
@@ -96,7 +118,27 @@ function liveChart(){
  const lens=S.lens||0,span=S.days??1,length=[22,64,126,252][span]
  const rows=synced.raw.data.slice(-length),days=rows.map(r=>r[0])
  const seq=synced.biases.slice(-length)
- const dateClick=i=>{const x=seq[i];if(!x)return;const el=$('chartRead');if(el){el.textContent=x.date+'　开 '+fmt(x.o)+'　高 '+fmt(x.high)+'　低 '+fmt(x.low)+'　收 '+fmt(x.c);el.dataset.do='quoteDate:'+x.date}}
+ const selected=seq.find(x=>x.date===S.chartDay)
+ const averages=x=>sw('gold','MA5　'+safeFmt(x.ma5))+sw('violet','MA20　'+safeFmt(x.ma20))
+ function chartRead(x){
+  const ready=x.i>=20
+  const values=lens?['NVDA','SOX','IXIC'].map((key,k)=>{
+   const series=synced.raw.peers[key]
+   return ['NVDA','费半','纳指'][k]+' '+signedRate(deltaPct(series[x.i],series[seq[0].i]))
+  }).join('　'):'开 '+fmt(x.o)+'　高 '+fmt(x.high)+'　低 '+fmt(x.low)+'　收 '+fmt(x.c)
+  const body=x.date===S.chartDay||lens?values:'量比 '+volumeRatio(x)+'　·　点选图表切换日期'
+  const action=ready?'data-do="quoteDate:'+x.date+'"':'disabled'
+  return `<button id="chartRead" class="dayfoot" ${action}><span>${x.date}　${body}</span><span class="read-link">${ready?'当日研判'+arrow:'仅行情 · 前 20 日'}</span></button>`
+ }
+ const dateClick=i=>{
+  const x=seq[i],el=$('chartRead')
+  if(!x||!el)return
+  S.chartDay=x.date
+  replace()
+  el.outerHTML=chartRead(x)
+  if(!lens)$('kAverages').innerHTML=averages(x)
+  icons()
+ }
  const line=(s,key)=>s.map(x=>x[key]??null)
  const relative=k=>{let prices=synced.raw.peers[k].slice(-length);return prices.map(v=>+deltaPct(v,prices[0]).toFixed(2))}
  const plot=lens?dataChart('publicChart',days,[['NVDA',relative('NVDA'),'teal','area'],['费半',relative('SOX'),'blue'],['纳指',relative('IXIC'),'violet']],'%',258,'',dateClick):
@@ -108,8 +150,8 @@ function liveChart(){
  {type:'bar',xAxisIndex:1,yAxisIndex:1,name:'成交量 / 万股',data:seq.map(b=>({value:Math.round(b.vol/1e4),itemStyle:{color:(b.c>=b.o?u:d)+'99'}}))}]},click:p=>dateClick(p.dataIndex)}})
  const b=liveLast()
  return `<section class="panel stockchart onlinechart">${title(lens?'累计涨跌':'股价与成交量','',`<div class="toolbar">${seg('span',['1月','3月','6月','1年'],span)}${ib('lens:'+(1-lens),lens?'chart-candlestick':'chart-no-axes-combined',lens?'显示 K 线':'对比费半及纳指')}</div>`)}
- <div class="chartinfo">${lens?sw('teal','NVDA')+sw('blue','费半')+sw('violet','纳指'):sw('gold','MA5　'+fmt(b.ma5))+sw('violet','MA20　'+fmt(b.ma20))}${btn('lens:'+(1-lens),lens?'日 K 线':'对比指数','more end')}</div>${plot}
- <button id="chartRead" class="dayfoot" data-do="quoteDate:${b.date}">${b.date}　量比 ${fmt(b.ratio)}×　·　点选图表查看当日行情 ${arrow}</button></section>`
+ <div class="chartinfo">${lens?sw('teal','NVDA')+sw('blue','费半')+sw('violet','纳指'):'<span id="kAverages">'+averages(selected||b)+'</span>'}${btn('lens:'+(1-lens),lens?'日 K 线':'对比指数','more end')}</div>${plot}
+ ${chartRead(selected||b)}</section>`
 }
 function openEvidence(e){
  hideModal();modal='news'
@@ -151,12 +193,14 @@ function closeInfo(){
  return `<section class="panel">${title('市场参照','不同市场的观察日分别列示',more('go:tape','行情'))}${table(['指标','收盘值','观察日'],rows.map(([n,v,d])=>[n,v,d||'—']))}
  <div class="hint">${q?esc(q.source)+' · '+esc(q.session)+'　$'+safeFmt(q.price)+'<br>'+esc(q.time?etStamp(q.time):q.date)+(q.stale?' · 较早报价':''):'未取得额外报价，以上为常规收盘。'}<br><small>盘后成交与常规日线分开，价格可能不同。</small></div></section>`
 }
-function liveHome(){
- const b=liveLast(),head=desk.n?.events[0]
- return (b?mainQuote(b)+closeNotice():noClose())+
- (head?btn('peek:0',`<strong>${ic('newspaper',16)} 最新消息</strong><span class="alertText">${esc(head.title)}</span><small>${etStamp(head.iso)}　·　${esc(head.sourceName)}</small>${arrow}`,'alert liveAlert'):'')+
- (b?'<div class="hero">'+liveChart()+publicSummary()+'</div>':'')+deskCards(b)+
+function homeDetails(){
+ return deskCards(liveLast())+
  `<div class="split"><section class="panel">${title('新闻与事件','按美东首发时间排序',more('go:wire','查看全部'))}<div class="feed onlinefeed">${wireRows(desk.n?.events.slice(0,5)||[])}</div></section><div class="stack">${closeInfo()}<section id="reportFacts" class="panel">${financialBox()}</section></div></div>`
+}
+function liveHome(){
+ const b=liveLast()
+ return (b?mainQuote(b)+closeNotice()+'<div class="hero">'+liveChart()+publicSummary()+'</div>':noClose())+
+ `<div id="homeDetails">${homeDetails()}</div>`
 }
 function fiscalPeriod(f){
  const m=f?.title?.match(/\b(first|second|third|fourth)\s+quarter(?:\s+and)?\s+fiscal(?:\s+year)?\s+(20\d\d)\b/i)
@@ -176,8 +220,8 @@ function tapePage(){
  const m=desk.m,b=liveLast(),list=[m?.quote,...(m?.peers||[])].filter(Boolean)
  return `<div class="subhead"><div><h1>行情与同业</h1><small>日线采用常规收盘，独立报价标记市场与时段。</small></div>${more('go:proof','来源')}</div>
  ${b?closeNotice():''}<div class="split">${liveChart()+closeInfo()}</div>
- <section class="panel">${title('独立报价','IEX 与全市场收盘的成交范围不同。较早的报价仅供参考。')}
- ${list.length?table(['标的','美元','涨跌幅','口径','观察时间','来源'],list.map(q=>[esc(q.symbol),fmt(q.price),rateText(q.pct),esc(q.session)+(q.stale?' · 较早报价':''),q.time?etStamp(q.time):esc(q.date),ext(q.url,q.source)])):empty(desk.checking?'正在同步…':'暂时无法核验报价')}</section>
+ <section id="peerQuotes" class="panel">${title('独立报价','IEX 与全市场收盘的成交范围不同。较早的报价仅供参考。')}
+ ${list.length?table(['标的','美元','涨跌幅','口径','观察时间','来源'],list.map(q=>[S.peer===q.symbol?label(esc(q.symbol),'teal'):esc(q.symbol),fmt(q.price),rateText(q.pct),esc(q.session)+(q.stale?' · 较早报价':''),q.time?etStamp(q.time):esc(q.date),ext(q.url,q.source)])):empty(desk.checking?'正在同步…':'暂时无法核验报价')}</section>
  ${m?.common?.length>20?`<section class="panel">${title('原站收盘对照','最近 21 个共同收盘日 · 相对起始日涨跌 · SOXX 为 ETF')}<div class="chartinfo">${sw('teal','NVDA')+sw('blue','SOXX')+sw('violet','纳指')}</div>${benchmarkPlot(m.common.slice(-21))}</section>`:''}
  ${m?.bars?.length?`<section class="panel">${title('IEX 近期成交',(m.historyBackupAt?'原站备份 · ':'')+'IEX 单一场所 · 未复权 · 不参与收盘研判')}${table(['交易日','开','高','低','收','成交股数'],m.bars.slice(-10).reverse().map(([d,o,c,l,h,v])=>[esc(d),fmt(o),fmt(h),fmt(l),fmt(c),fmt(v,0)]))}</section>`:''}`
 }
@@ -217,10 +261,26 @@ function restoreClose(){
  else S.bPage=Math.floor(pos/10)
  replace()
 }
-function refreshView(){
+// An unrelated feed must not re-mount the active chart or date picker.
+function refreshView(source='close'){
  if(!LIVE)return
  if(modal){desk.pending=true;return}
- if(['daily','journal'].includes(S.page)&&useLocal())return
+ const state=$('checkStatus')
+ if(state)state.textContent=checkStatus()
+ document.querySelector('.liveTop [data-do="refreshDesk"]')?.classList.toggle('spinning',desk.checking)
+ if(source==='status')return
+ const biasPage=['daily','journal'].includes(S.page)
+ if(biasPage&&(useLocal()||source!=='close'))return
+ if(source==='market'&&$('peerWatch'))$('peerWatch').innerHTML=peerWatch()
+ if(source!=='close'&&S.page==='live'&&$('homeDetails')){
+  if(source!=='done'||!desk.n?.events?.length){
+   $('homeDetails').innerHTML=homeDetails()
+   icons()
+  }
+  return
+ }
+ if(S.page==='wire'&&source==='market')return
+ if(S.page==='tape'&&(source==='news'||source==='done'&&(desk.m?.quote||desk.m?.peers?.length)))return
  render(scrollY)
 }
 // Both the Pages snapshot and a later response must pass the same checks.
@@ -256,11 +316,11 @@ async function loadCloses(){
 async function refreshDesk(initial=false){
  if(desk.checking)return
  desk.checking=true;desk.loading=!synced
- if(!initial)refreshView()
- const market=loadTidalMarket().then(m=>{desk.m=m;refreshView()})
- const news=TidalNews.load().then(n=>{desk.n=n;refreshView()})
+ if(!initial)refreshView('status')
+ const market=loadTidalMarket().then(m=>{desk.m=m;refreshView('market')})
+ const news=TidalNews.load().then(n=>{desk.n=n;refreshView('news')})
  await Promise.allSettled([loadCloses(),market,news])
- desk.loaded=new Date().toISOString();desk.checking=false;refreshView()
+ desk.loaded=new Date().toISOString();desk.checking=false;refreshView('done')
 }
 function startDesk(){
  refreshDesk(true)
@@ -270,6 +330,7 @@ function startDesk(){
   const next=expected(),changed=next!==previous
   previous=next
   const elapsed=Date.now()-Date.parse(desk.loaded)
+  if(changed)refreshView()
   if(changed||elapsed>900000||expired()&&elapsed>300000)refreshDesk()
  }
  setInterval(verifyClock,60000)

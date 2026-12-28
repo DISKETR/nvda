@@ -18,30 +18,48 @@ const showRate=v=>v==null?'—':'<span class="'+dailyTone(v)+'">'+signedRate(v)+
 const bDirs=['全部方向','偏多','偏空','中性','证据不足']
 const marketURL=t=>BENCH_URL(t==='SOX'?'%5ESOX':t==='IXIC'?'%5EIXIC':'NVDA')
 const marketLink=(b,t='NVDA')=>b.archive||usePublic()?link(marketURL(t),t+' 历史行情'):'<small>本地日线 · '+t+'</small>'
+function journalRows(series,filter=0){
+ return series.slice(20).reverse().filter(b=>!filter||b.dir===[null,1,-1,0,null][filter])
+}
+function datePicker(b,series,isJournal){
+ const filter=isJournal?S.bFilter||0:0
+ const rows=journalRows(series,filter),pos=rows.findIndex(x=>x.i===b.i)
+ if(pos<0)return ''
+ const step=(offset,glyph,name)=>{
+  const next=rows[pos+offset],action=next?'data-do="session:'+next.i+'"':'disabled'
+  return `<button type="button" class="icon${next?'':' endday'}" ${action} aria-label="${name}" title="${name}">${ic(glyph,17)}</button>`
+ }
+ const unit=filter?'条记录':'交易日'
+ return `<div class="datepick">${step(1,'chevron-left','前一'+unit)}<select aria-label="选择交易日" data-c="tradeDay">${rows.map(a=>`<option value="${a.i}" ${a.i===b.i?'selected':''}>${a.date}</option>`).join('')}</select>${step(-1,'chevron-right','后一'+unit)}${btn('session:'+rows[0].i,'最近','more')}</div>`
+}
 function dailyHeader(){
  let local=useLocal(),b=biasNow(),series=seriesForPage(),isJournal=S.page==='journal'
  return `<div class="dailyheader">
- <div class="twocol daily-hd"><div><h1>每日研判 <span>NVDA</span></h1>
- <small>${local?'本地导入 · 量价与自填事件':usePublic()?'公开日线 · 仅价格规则':'历史样本 · 规则重建'}　/　${isJournal?'验证截至 '+series.at(-1).date:'按当日常规收盘截断'}　·　美东时间</small></div>
+ <div class="twocol daily-hd"><div><h1>${isJournal?'逐日验证':'每日研判'} <span>NVDA</span>${usePublic()&&!isJournal?`<span class="decision-price">${bMoney(b.c)} ${showRate(b.move)}</span>`:''}</h1>
+ <small>${local?'本地导入 · 量价与自填事件':usePublic()?'公开日线':'历史样本 · 规则重建'}　/　${isJournal?'验证截至 '+series.at(-1).date:b.date+' 常规收盘'}　·　美东时间</small></div>
  <div class="actions">
  ${custom?seg('dataset',[LIVE?'公开日线':'内置样本','本地日线'],local?1:0):''}
- ${local?btn('appendClose',ic('plus',14)+'追加收盘','btn'):''}${btn('import',ic('upload',15)+'更新日线','btn')+btn('rules',ic('book-open',15)+'研判规则','btn')}
+ ${local?btn('appendClose',ic('plus',14)+'追加收盘','btn'):''}${btn('import',ic('upload',15)+'导入日线','btn')+btn('rules',ic('book-open',15)+'研判规则','btn')}
  </div></div>
  <div class="twocol daily-tabs">${seg('btab',['收盘判断','逐日验证'],isJournal?1:0)}
- <div class="datepick">${ib('session:'+(b.i-1),'chevron-left','前一交易日',b.i===20?'endday':'')}<select aria-label="选择交易日" data-c="tradeDay">${series.slice(20).reverse().map(a=>`<option value="${a.i}" ${a.i===b.i?'selected':''}>${a.date}</option>`).join('')}</select>${ib('session:'+(b.i+1),'chevron-right','后一交易日',b.i>=series.length-1?'endday':'')}${btn('session:'+(series.length-1),'最近','more')}</div></div>
+ ${datePicker(b,series,isJournal)}</div>
  </div>`
 }
 function dailyReport(b){
  const series=seriesForPage(),intraday=deltaPct(b.c,b.o)
  let contra=b.gate==='mixed'?'重大披露有多空分歧。':b.tight?'前一观察日 VIX 与十年期收益率同升。':b.ratio<1?'成交量低于此前 20 日均量。':'单日表现还需要后续收盘验证。'
+ if(usePublic()&&b.dir&&b.action.startsWith('等待放量')){
+  const distance=deltaPct(b.dir>0?b.upper:b.lower,b.c)
+  contra='区间边界距收盘 '+fmt(Math.abs(distance))+'%，失效位距收盘 '+fmt(100*b.danger/b.c)+'%。'
+ }
  if(b.dir&&(b.c-b.o)*b.dir<0)contra='收盘相对开盘 '+signedRate(intraday)+'。'+contra
  return `<section class="panel verdict">
  <div class="twocol"><h2>${ic('compass',18)} 短线方向</h2>${label('未来 1–5 个交易日','muted')}</div>
  <div class="b-lead"><div class="biasTitle"><strong class="${dailyTone(b.dir)}">${ic(biasMark(b),27)}${b.name}</strong><b>${b.action}</b></div>
- <small>${biasChange(b,series)}</small></div>
+ <small>${usePublic()?publicChange(b):biasChange(b,series)}</small></div>
  <div class="thesis-row"><b>主导因素</b><p>${b.why}</p></div>
- <div class="thesis-row"><b>参与条件</b><p>${b.reason}</p></div>
- <div class="thesis-row"><b class="gold">留意反证</b><p>${contra}</p></div>
+ <div class="thesis-row"><b>确认条件</b><p>${usePublic()?publicCondition(b):b.reason}</p></div>
+ <div class="thesis-row"><b class="gold">${usePublic()&&b.dir&&b.action.startsWith('等待放量')?'价位距离':'留意反证'}</b><p>${contra}</p></div>
  <div class="thesis-row"><b>较前日</b><p>${biasChangeReason(b,series)}</p></div>
  <div class="risk-note">${ic('shield-alert',16)}<span>${b.dir?b.invalid+' 时撤销判断，后续五日逐日检查。':'当前无方向假设，下一交易日收盘重新判断。'}</span></div>${validationLine(b)}
  </section>`
@@ -67,10 +85,10 @@ function biasLevels(b){
  const levels=b.dir?[[b.dir>0?'失效位':'下方参考',Math.min(lvl,invalid),'gold'],['收盘',b.c,'teal'],[b.dir<0?'失效位':'上方参考',Math.max(lvl,invalid),'blue']]:[['区间低点',b.lower,'blue'],['收盘',b.c,'teal'],['区间高点',b.upper,'blue']]
  if(b.dir<0){levels[0][2]='blue';levels[2][2]='gold'}
  const scenarios=b.dir>0?[
- ['延续','收盘高于 '+bMoney(b.upper)+'，量比 ≥ 1 且仍强于两项指数。'],
+ ['延续','收盘高于 '+bMoney(b.upper)+' 且量比 ≥ 1。另核对当日是否跑赢两项指数。'],
  ['降温','回落至 '+bMoney(b.stop)+' 附近时，先检查是否守住，再比较板块强弱。'],
  ['失效',b.invalid+'，原偏多判断失效。重新研判后再定方向。']]:
- b.dir<0?[['延续','收盘跌破 '+bMoney(b.lower)+'，量比 ≥ 1 且仍弱于两项指数。'],['反弹','观察反弹是否受阻于 '+bMoney(b.stop)+'，同时复核相对强弱。'],['失效',b.invalid+'，原偏空判断失效。重新研判后再定方向。']]:
+ b.dir<0?[['延续','收盘低于 '+bMoney(b.lower)+' 且量比 ≥ 1。另核对当日是否跑输两项指数。'],['反弹','观察反弹是否受阻于 '+bMoney(b.stop)+'，同时复核相对强弱。'],['失效',b.invalid+'，原偏空判断失效。重新研判后再定方向。']]:
  [['转强','收盘高于 MA5，MA5 高于 MA20，并在上涨时跑赢两项指数。'],['转弱','收盘低于 MA5，MA5 低于 MA20，并在下跌时跑输两项指数。'],['等待','有待核实重大消息或盘后财报时，先核查再判断。']]
  return `<section class="panel blevels">${title('关键位置与情景','价格单位为美元，区间含当日与此前 20 个交易日。')}
  <div class="levelrail">${levels.map(([t,v,c])=>`<i title="${t+' '+fmt(v)}" class="${c}" style="left:${at(v)}%"></i>`).join('')}</div>
@@ -103,6 +121,7 @@ function companyEvidence(b){
  return p
 }
 function biasEvidence(b){
+ if(usePublic())return publicEvidence(b)
  const rows=companyEvidence(b),prior=seriesForPage()[b.i-1]?.categories
  const changed=j=>!prior?'首个可比较交易日':b.categories[j]===prior[j]?'与上一交易日相同':'上一交易日　'+prior[j]+'　→　当日　'+b.categories[j]
  const summaries=[b.archive?'营收与毛利率 · 最近季报 FY'+b.latest.q:'当前仅用于价格研判', '近五日费半 '+signedRate(b.s5)+'　纳指 '+signedRate(b.x5),'MA5 '+fmt(b.ma5)+'　MA20 '+fmt(b.ma20)+'　量比 '+fmt(b.ratio)+'×',usePublic()?'另见最新新闻与事件':b.scheduled?'盘后财报待公布':b.important.length?'五日内 '+b.important.length+' 项重大披露':'五日内未收录新增重大事件']
@@ -142,19 +161,23 @@ function resultView(b,o){
  <p class="hint">${o.reason}</p>
  <div class="footnote"><small>超额为个股减指数，单位 pp。方向只核对期末涨跌，失效单独记录。</small></div></section>`
 }
+function journalRate(samples,days){
+ const n=samples.length,hits=samples.filter(x=>x.verdict==='同向').length
+ return `<div><b>${n?fmt(100*hits/n,1)+'%':'—'}</b><small>T+${days} 同向 ${n?hits+' / '+n:'· 暂无样本'}</small></div>`
+}
 function bJournalPage(){
- const all=seriesForPage().slice(20).reverse(),b=biasNow(),src=sourceForPage()
- const filter=S.bFilter||0,filtered=all.filter(d=>!filter||(filter===1?d.dir===1:filter===2?d.dir===-1:filter===3?d.dir===0:d.dir==null))
+ const b=biasNow(),src=sourceForPage()
+ const filter=S.bFilter||0,filtered=journalRows(seriesForPage(),filter)
  const pg=Math.max(0,Math.min(S.bPage||0,Math.ceil(filtered.length/10)-1))
  const rows=filtered.slice(pg*10,pg*10+10)
  const read=d=>evaluateBias(d,undefined,src)
  const summary=filtered.map(read)
  const buckets=[0,1,2].map(j=>summary.map(o=>o.horizons[j]).filter(x=>['同向','反向','持平'].includes(x.verdict)))
- return dailyHeader()+`<div class="log-bar panel"><div><b>${filtered.length} 个交易日</b><small>${bDirs[filter]} · 不含 20 日预热期</small></div>${buckets.map((z,i)=>`<div><b>${z.filter(x=>x.verdict==='同向').length} <span>/ ${z.length}</span></b><small>T+${[1,3,5][i]} 同向 / 已验证方向</small></div>`).join('')}
- ${btn('export',ic('download',15)+'导出全部 CSV','btn')}</div>
- ${buckets[2].length?`<div class="baseline"><b>五日对照</b> 同一批 ${buckets[2].length} 个起点中，规则与后续方向一致 ${buckets[2].filter(x=>x.verdict==='同向').length} 次，始终判断上涨则一致 ${buckets[2].filter(x=>x.ret>0).length} 次。样本窗口重叠，不能据此推断未来表现。</div>`:''}
+ return dailyHeader()+`<div class="log-bar panel"><div><b>${filtered.length} 个交易日</b><small>${bDirs[filter]} · 不含 20 日预热期</small></div>${buckets.map((z,i)=>journalRate(z,[1,3,5][i])).join('')}
+ ${btn('export',ic('download',15)+'导出 CSV','btn','导出全部日期与方向 CSV')}</div>
+ ${!filter&&buckets[2].length?`<div class="baseline"><b>五日对照</b> 同一批 ${buckets[2].length} 个起点中，规则与后续方向一致 ${buckets[2].filter(x=>x.verdict==='同向').length} 次，始终判断上涨则一致 ${buckets[2].filter(x=>x.ret>0).length} 次。样本窗口重叠，不能据此推断未来表现。</div>`:''}
  <div class="b-columns logbody">
- <section class="panel j-list">${title('每日记录','点击日期核对原判断与后续表现',`<select data-c="bFilter" aria-label="方向筛选">${bDirs.map((t,i)=>`<option value="${i}" ${i===filter?'selected':''}>${t}</option>`).join('')}</select>`)}
+ <section class="panel j-list">${title('每日记录','T+1 / 3 / 5 为股价涨跌幅，点选日期核对方向',`<select data-c="bFilter" aria-label="方向筛选">${bDirs.map((t,i)=>`<option value="${i}" ${i===filter?'selected':''}>${t}</option>`).join('')}</select>`)}
  ${rows.length?`<div class="jh"><span>日期</span><span>方向</span><span>T+1</span><span>T+3</span><span>T+5</span></div>${rows.map(d=>{let o=read(d);return btn('result:'+d.i,`<span>${bTick(d.date)}<small>${d.date.slice(0,4)}</small></span>${biasTag(d.name)}${o.horizons.map(h=>h.done?showRate(h.ret):'<span class="muted">—</span>').join('')}`,'jh jr '+(b===d?'current':''),d.date+' '+d.name)}).join('')}
  <div class="footnote">${btn('pg:'+(pg-1),ic('chevron-left',14)+'上一页','more '+(pg?'':'endday'))}<small>${pg+1} / ${Math.ceil(filtered.length/10)}　·　— 未到期</small>${btn('pg:'+(pg+1),'下一页'+arrow,'more '+((pg+1)*10>=filtered.length?'endday':''))}</div>`:empty('没有符合条件的研判','尝试查看全部方向',btn('allbias','重置筛选','btn'))}
  </section>
@@ -166,8 +189,8 @@ function bJournalPage(){
  </section></div></div>`
 }
 function biasDialog(a){
- let content=a==='rules'?`<div class="prose ruletext">
- <p>${usePublic()?'当前采用公开日线。下述事件与财务门槛仅在有对应历史数据时启用，公开日线未纳入财报、新闻与宏观变量。':''}每日按常规交易时段收盘判断未来 1–5 个交易日。以下门槛为可复核的初始假设，未做样本外验证。</p>
+ let content=a==='rules'&&usePublic()?publicRules():a==='rules'?`<div class="prose ruletext">
+ <p>每日按常规交易时段收盘判断未来 1–5 个交易日。以下门槛为可复核的初始假设，未做样本外验证。</p>
  <h4>01　哪些事件能暂停判断？</h4><p>仅取近五个交易日首次可见的重大披露。内置样本另含四次财报预告，本地日线需手动标注重大事件。未核实重大事件输出「证据不足」。已知盘后财报排期日先转中性。新增利空拦截偏多，新增利多拦截偏空。多空并存时保留量价方向，等待确认。</p>
  <h4>02　市场是否配合？</h4><p>费半和纳指五日同涨或同跌确定市场环境。若两项都与候选方向相反则转中性。VIX 与十年期收益率最近已知观察值均上升时，偏多需等待。两者仅用早于当日的记录。</p>
  <h4>03　股价与预期如何分工？</h4><p>季度营收同比和毛利率环比限定方向强度。历史估值与共识作为反证线索，缺少共识时不推测预期差。事件只计一次，模拟资金和期权不参与。</p>
@@ -217,9 +240,12 @@ function applyBiasCmd(a,v){
  case 'dataset':change({localData:!!i,bi:null,bPage:0,bFilter:0,zoom:{},openGroups:[]});break
  case 'btab':{let b=biasNow();if(S.page===(i?'journal':'daily'))break
  go(i?'journal':'daily',0,{localData:useLocal(),bi:b.i,bPage:Math.floor((seq.length-1-b.i)/10)});break}
- case 'session':case 'result':if(i>=20&&i<seq.length){change({bi:i,zoom:{},...(a==='session'?{bFilter:0,bPage:Math.floor((seq.length-1-i)/10)}:{})})
+ case 'session':case 'result':if(i>=20&&i<seq.length){
+ const pos=journalRows(seq,S.page==='journal'?S.bFilter:0).findIndex(b=>b.i===i)
+ if(pos<0)break
+ change({bi:i,zoom:{},bPage:Math.floor(pos/10)})
  if(a==='result'&&innerWidth<=960)$('journalDetail')?.scrollIntoView({block:'start'})}break
- case 'pg':if(i>=0){const filtered=seq.slice(20).reverse().filter(d=>!S.bFilter||d.dir===[null,1,-1,0,null][S.bFilter]);if(filtered[10*i])change({bPage:i,bi:filtered[10*i].i})}break
+ case 'pg':if(i>=0){const filtered=journalRows(seq,S.bFilter);if(filtered[10*i])change({bPage:i,bi:filtered[10*i].i})}break
  case 'allbias':change({bFilter:0,bPage:0,bi:null});break
  }
 }
@@ -230,13 +256,20 @@ document.addEventListener('toggle',e=>{
 
 
 // Calculate validation totals using only completed windows on the visible as-of day.
-function biasStats(hist,src,limit){
- const pool=hist.slice(20,limit+1).filter(x=>x.dir)
+function biasStats(hist,src,limit,side=0){
+ const pool=hist.slice(20,limit+1).filter(x=>x.dir&&(!side||x.dir===side))
  const dir5=pool.map(x=>evaluateBias(x,limit,src).horizons[2]).filter(h=>h.done&&h.ret!=null)
  return {n:dir5.length,hits:dir5.filter(v=>v.verdict==='同向').length,up:dir5.filter(v=>v.ret>0).length}
 }
 function validationLine(b){
  const v=biasStats(seriesForPage(),sourceForPage(),b.i)
+ if(usePublic()){
+  const same=b.dir?biasStats(seriesForPage(),sourceForPage(),b.i,b.dir):null
+  const desc=!same?'本日中性，不计入方向统计。':!same.n?'此前没有已满 5 日的同类判断。':
+    `此前 ${same.n} 次${b.name}中，${same.hits} 次在 5 日后${b.dir>0?'高于':'低于'}原收盘价（${fmt(100*same.hits/same.n,1)}%）。`
+  return `<div class="b-past"><div><b>历史验证 · T+5</b> ${btn('verifySide',(b.dir?'核查'+b.name+'记录':'逐日核查')+arrow,'more')}</div>
+   <p>${desc}</p><small>${v.n?'全部多空判断同向 '+v.hits+' / '+v.n+'。':''}仅统计截至所选日已到期的记录，窗口有重叠。</small></div>`
+ }
  return `<div class="b-past"><div><b>历史验证 · T+5</b> ${btn('btab:1','逐日核查'+arrow,'more')}</div>
  ${v.n?`<p>此前 ${v.n} 次判断已满五日，${v.hits} 次方向正确。同一批日期若始终看涨，则正确 ${v.up} 次。</p>`:'<p>当前尚无方向明确且已满五日的样本。</p>'}
  <small>样本窗口重叠，未证明规则有预测优势。</small></div>`

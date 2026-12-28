@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'; style-src 'self' 'unsafe-inline'; connect-src 'self' https://disketr.github.io">
+  <title>市场环境 · NVDA 短线研究工作台</title>
+  <link rel="icon" href="../../assets/nv.svg">
+  <link rel="stylesheet" href="../../assets/style.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="nvda-regime rg-stage">
+  <div class="rg-line rg-top">
+    <h1><img alt="" src="../../assets/nv.svg" width="28" height="28"> NVDA <span>短线研究工作台</span></h1>
+    <div class="rg-modes">
+      <label for="scene">数据场景</label>
+      <select id="scene">
+        <optgroup label="真实数据">
+          <option value="real">真实日线 · 当前时点</option>
+          <option value="replay">真实日线 · 最后收盘回放</option>
+        </optgroup>
+        <optgroup label="合成测试" id="samples"></optgroup>
+      </select>
+    </div>
+  </div>
+  <div class="rg-line rg-toolbar">
+    <span id="origin" role="status">正在读取 daily.csv…</span>
+    <button type="button" class="rg-button" id="extra" hidden>补充潮汐公开数据</button>
+    <input id="file" aria-label="选择 daily.csv" type="file" accept=".csv" hidden>
+  </div>
+  <div id="problem" role="alert" hidden></div>
+  <div id="card"></div>
+  <section class="rg-distribution" hidden aria-label="全样本状态分布">
+    <div class="rg-line"><h2>全样本回放</h2><span class="rg-sub" id="period"></span></div>
+    <div id="segments" aria-hidden="true"></div>
+    <div class="rg-line"><div id="counts"></div><span id="switches"></span></div>
+    <p class="rg-sub">仅统计相邻且都已确认的环境切换，预热期计入数据不足。规则参数固定，统计不代表交易表现。</p>
+  </section>
+</div>
+<script src="../../assets/import.js"></script>
+<script src="../../assets/market-adapter.js"></script>
+<script src="index.js"></script>
+<script src="scenarios.js"></script>
+<script src="preview.js"></script>
+</body>
+</html>

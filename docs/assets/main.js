@@ -11,7 +11,7 @@ function change(update){Object.assign(S,update);replace();render(S.scroll)}
 function go(page,id=0,patch={}){
  hideModal();replace()
  S={...defaults,page,id,mode:S.mode,depth:(S.depth||0)+1,zoom:{},filters:{},...(page==='review'?{horizon:+id}:{}),...patch}
- if(LIVE)rememberClose();history.pushState(S,'',LIVE?location.pathname+location.search+(page==='live'?'':'#'+page+(S.marketView?'/market':'')):undefined);render()
+ if(LIVE)rememberClose();history.pushState(S,'',LIVE?location.pathname+location.search+(page==='live'?'':'#'+page+(S.qualityView?'/quality':S.marketView?'/market':'')):undefined);render()
  if(page==='calendar'&&id)document.querySelectorAll('.full')[id]?.scrollIntoView({block:'center'})
 }
 function back(){if(modal)hideModal();else if(S.depth)history.back();else go(LIVE?'live':'home')}
@@ -81,6 +81,7 @@ function handle(cmd){
 }
 document.addEventListener('click',e=>{let t=e.target.closest('[data-do]');if(t)handle(t.dataset.do);if(e.target===$('dialog')){let r=$('dialog').getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)hideModal()}})
 document.addEventListener('change',e=>{let t=e.target,c=t.dataset.c;if(t.id==='dailyFile')return stageCsv(t)
+ if(c==='qFilter'||c==='qMarket')return qualityCommand(c,t.value)
  if(c==='tradeDay')return applyBiasCmd('session',t.value)
  if(c==='bFilter'){let n=+t.value;if(usePublic())return selectReview(n);let d=journalRows(seriesForPage(),n)[0];return change({bFilter:n,bPage:0,bi:d?.i})}
  if(t.id==='result')S.result=t.value;if(!c)return;if(c.startsWith('filter:'))change({filters:{...S.filters,[c.split(':')[1]]:t.value}});else change({[c]:t.value})})
@@ -99,7 +100,9 @@ if(!history.state){
 if(LIVE){
  if(!history.state||!Object.hasOwn(LIVE_NAMES,S.page)){
   const hash=location.hash.slice(1)
-  S=hash==='journal/market'?{...defaults,page:'journal',marketView:true}:{...defaults,page:Object.hasOwn(LIVE_NAMES,hash)?hash:'live'}
+  if(hash==='journal/quality')S={...defaults,page:'journal',qualityView:true}
+  else if(hash==='journal/market')S={...defaults,page:'journal',marketView:true}
+  else S={...defaults,page:Object.hasOwn(LIVE_NAMES,hash)?hash:'live'}
  }
  seedDesk($('publishedCloses')?.content.textContent)
  startDesk()

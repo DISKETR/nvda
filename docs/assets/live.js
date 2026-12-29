@@ -74,10 +74,12 @@ function liveCommand(a,v){
   go('journal',0,{bi:matches[0]?.i,bFilter,reviewThrough:b.i<synced.biases.length-1?b.date:null})
   return true
  }
+ case 'qMetric':case 'qDay':case 'qSide':case 'qPage':case 'qInspect':case 'qEarly':case 'qBasis':case 'qReset':case 'qAll':
+  qualityCommand(a,v);return true
  case 'marketGroup':case 'marketDays':case 'marketPath':changeMarket(a,v);return true
  case 'reviewSide':selectReview(+v);return true
  case 'reviewMode':change({byWindow:v==='1'});return true
- case 'reviewLatest':change({reviewThrough:null,marketPath:'',marketGroup:null,bi:null,bPage:0,bFilter:0,casePick:''});return true
+ case 'reviewLatest':change({reviewThrough:null,qPage:0,qFilter:'all',qSide:0,marketPath:'',marketGroup:null,bi:null,bPage:0,bFilter:0,casePick:''});return true
  case 'reviewCase':{
   const path=v==='clear'||S.casePick===v?'':v
   const filter=S.bFilter===1||S.bFilter===2?S.bFilter:0
@@ -94,7 +96,7 @@ function liveCommand(a,v){
  case 'financial':{const target=$('reportFacts');if(target)target.scrollIntoView({block:'center'});return true}
  case 'refreshDesk':refreshDesk();return true
  case 'go':if(!Object.hasOwn(LIVE_NAMES,v))return true
-  if(v===S.page&&S.marketView){applyBiasCmd('btab',1);return true}
+  if(v===S.page&&(S.marketView||S.qualityView)){applyBiasCmd('btab',1);return true}
   if(v===S.page){scrollTo(0,0);return true}
   if(v==='daily'&&S.page==='journal'||v==='journal'&&S.page==='daily'){applyBiasCmd('btab',+(v==='journal'));return true}
   go(v);return true
@@ -264,7 +266,7 @@ function rememberClose(){
 function restoreClose(){
  if(!synced||S.localData||!['daily','journal'].includes(S.page))return
  if(S.reviewThrough&&synced.biases.findIndex(b=>b.date===S.reviewThrough)<20){
-  S.reviewThrough=null;S.casePick='';S.marketPath='';S.marketGroup=null;S.publicDay=null;S.bi=null;S.bFilter=0;S.bPage=0
+  S.reviewThrough=null;S.qPage=0;S.casePick='';S.marketPath='';S.marketGroup=null;S.publicDay=null;S.bi=null;S.bFilter=0;S.bPage=0
   toast('原截止日已超出可见区间，已切换至最近收盘。')
   replace();return
  }

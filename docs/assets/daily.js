@@ -43,20 +43,20 @@ function journalDay(){
  const {rows,view}=marketSelection()
  return rows.find(b=>b.i===S.bi)||rows[0]||synced.biases[view.cut]
 }
-function dailyHeader(){
+function dailyHeader(quality){
  let local=useLocal(),b=journalDay(),series=seriesForPage(),isJournal=S.page==='journal'
  const reviewing=usePublic()&&isJournal
  const cut=reviewing?reviewCut(series):series.length-1
- return `<div class="dailyheader">
- <div class="twocol daily-hd"><div><h1>${isJournal?'逐日验证':'每日研判'} <span>NVDA</span>${usePublic()&&!isJournal?`<span class="decision-price">${bMoney(b.c)} ${showRate(b.move)}</span>`:''}</h1>
- <small>${local?'本地导入 · 量价与自填事件':usePublic()?'公开日线':'历史样本 · 规则重建'}　/　${isJournal?'验证截至 '+series[cut].date:b.date+' 常规收盘'}　·　美东时间</small></div>
+ return `<div class="dailyheader${quality?' q-header':''}">
+ <div class="twocol daily-hd"><div><h1>${quality?'信号有效期与盈亏':isJournal?'逐日验证':'每日研判'} <span>NVDA</span>${usePublic()&&!isJournal?`<span class="decision-price">${bMoney(b.c)} ${showRate(b.move)}</span>`:''}</h1>
+ <small>${local?'本地导入 · 量价与自填事件':usePublic()?'公开日线':'历史样本 · 规则重建'}　/　${isJournal?'验证截至 '+series[cut].date:b.date+' 常规收盘'}　·　美东时间</small>${quality?'<small class="q-note">假设次日开盘等额入场，不检查参与条件，未计交易成本。样本有重叠。</small>':''}</div>
  <div class="actions">
- ${reviewing&&(!S.marketView||marketSelection().rows.length)?btn('export',ic('download',14)+'导出列表','btn','导出当前筛选的全部页 CSV'):''}
+ ${reviewing&&(!quality||quality.items.length)&&(!S.marketView||marketSelection().rows.length)?btn('export',ic('download',14)+'导出列表','btn','导出当前筛选的全部页 CSV'):''}
  ${custom?seg('dataset',[LIVE?'公开日线':'内置样本','本地日线'],local?1:0):''}
  ${local?btn('appendClose',ic('plus',14)+'追加收盘','btn'):''}${btn('import',ic('upload',15)+'导入日线','btn')+btn('rules',ic('book-open',15)+'研判规则','btn')}
  </div></div>
- <div class="twocol daily-tabs">${seg('btab',usePublic()?['收盘判断','逐日验证','市场环境']:['收盘判断','逐日验证'],isJournal?S.marketView?2:1:0)}
- ${datePicker(b,series,isJournal)}</div>
+ <div class="twocol daily-tabs">${seg('btab',usePublic()?['收盘判断','逐日验证','市场环境','信号质量']:['收盘判断','逐日验证'],isJournal?quality?3:S.marketView?2:1:0)}
+ ${quality?qualityMarkets(quality):datePicker(b,series,isJournal)}</div>
  ${cut<series.length-1?`<div class="cut-note">历史回看 · 验证截至 ${series[cut].date} 收盘 ${more('reviewLatest','更新至最新收盘')}</div>`:''}
  </div>`
 }
@@ -184,6 +184,7 @@ function journalRate(samples,days){
  return `<div><b>${n?fmt(100*hits/n,1)+'%':'—'}</b><small>T+${days} 同向 ${n?hits+' / '+n:'· 暂无样本'}</small></div>`
 }
 function bJournalPage(){
+ if(usePublic()&&S.qualityView)return qualityPage()
  const b=journalDay(),src=sourceForPage()
  const market=usePublic()&&S.marketView?marketSelection():null
  const filter=S.bFilter||0,filtered=journalRows(seriesForPage(),filter)
@@ -262,6 +263,11 @@ function applyBiasCmd(a,v){
  case 'rules':case 'import':staged=null;biasDialog(a);break
  case 'marketExport':case 'export':{
   const cut=usePublic()?reviewCut(seq):seq.length-1
+  if(usePublic()&&S.qualityView){
+   const {items,n}=qualitySelection()
+   if(items.length)dailyDownload(qualityCsv(items.slice().reverse(),seq[cut].date,n),'NVDA-quality-'+seq[cut].date+'-T'+n+'.csv')
+   break
+  }
   if(usePublic()&&S.marketView){
    const items=a==='marketExport'?Array.from(marketSelection().view.labels.keys(),i=>seq[i]):journalRows(seq).reverse()
    dailyDownload(marketCsv(items,cut),'NVDA-market-'+(a==='marketExport'?'all-':'')+seq[cut].date+'.csv');break
@@ -273,19 +279,24 @@ function applyBiasCmd(a,v){
  case 'myfile':if(custom)dailyDownload(custom.text,'NVDA-history.csv');break
  case 'usefile':
  if(staged){custom=staged;staged=null;const ok=save('dailyCSV',custom.text);hideModal();go('daily',0,{localData:true});toast(ok?'已保存到本地并重算研判':'仅本次会话有效，存储空间不足')}break
- case 'dataset':if(S.marketView&&i){go('journal',0,{localData:true});break}
+ case 'dataset':if((S.marketView||S.qualityView)&&i){go('journal',0,{localData:true});break}
  change({localData:!!i,reviewThrough:null,casePick:'',byWindow:false,bi:null,bPage:0,bFilter:0,zoom:{},openGroups:[]});break
  case 'btab':{
   const b=journalDay()
   const fromPast=usePublic()&&S.page==='daily'&&b.i<seq.length-1
   const reviewThrough=fromPast?b.date:S.reviewThrough
+  if(i===3&&usePublic()){
+   if(!S.qualityView)go('journal',0,{qualityView:true,reviewThrough,qMarket:S.marketView&&S.marketGroup?marketSelection().group?.state:'all'})
+   break
+  }
   if(i===2&&usePublic()){
    if(!S.marketView)go('journal',0,{marketView:true,reviewThrough})
    break
   }
-  if(S.page===(i?'journal':'daily')&&!S.marketView)break
-  const end=fromPast?b.i:S.marketView?reviewCut(seq):seq.length-1
-  go(i?'journal':'daily',0,{localData:useLocal(),bi:b.i,bPage:Math.floor((end-b.i)/10),reviewThrough:i?reviewThrough:null});break
+  if(S.page===(i?'journal':'daily')&&!S.marketView&&!S.qualityView)break
+  const end=fromPast?b.i:S.marketView||S.qualityView?reviewCut(seq):seq.length-1
+  const bi=S.qualityView?end:b.i
+  go(i?'journal':'daily',0,{localData:useLocal(),bi,bPage:Math.floor((end-bi)/10),reviewThrough:i?reviewThrough:null});break
  }
  case 'session':case 'result':if(i>=20&&i<seq.length){
  const pos=journalRows(seq,S.page==='journal'?S.bFilter:0).findIndex(b=>b.i===i)

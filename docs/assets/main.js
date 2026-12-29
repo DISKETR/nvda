@@ -11,7 +11,7 @@ function change(update){Object.assign(S,update);replace();render(S.scroll)}
 function go(page,id=0,patch={}){
  hideModal();replace()
  S={...defaults,page,id,mode:S.mode,depth:(S.depth||0)+1,zoom:{},filters:{},...(page==='review'?{horizon:+id}:{}),...patch}
- if(LIVE)rememberClose();history.pushState(S,'',LIVE?location.pathname+location.search+(page==='live'?'':'#'+page):undefined);render()
+ if(LIVE)rememberClose();history.pushState(S,'',LIVE?location.pathname+location.search+(page==='live'?'':'#'+page+(S.marketView?'/market':'')):undefined);render()
  if(page==='calendar'&&id)document.querySelectorAll('.full')[id]?.scrollIntoView({block:'center'})
 }
 function back(){if(modal)hideModal();else if(S.depth)history.back();else go(LIVE?'live':'home')}
@@ -97,7 +97,10 @@ if(!history.state){
  if(['cat','dim'].includes(route[1])&&/^([0-9]|10|11)$/.test(route[2])&&+route[2]<(route[1]==='cat'?4:12)){S.page=route[1];S.id=+route[2]}
 }
 if(LIVE){
- if(!history.state||!Object.hasOwn(LIVE_NAMES,S.page))S={...defaults,page:Object.hasOwn(LIVE_NAMES,location.hash.slice(1))?location.hash.slice(1):'live'}
+ if(!history.state||!Object.hasOwn(LIVE_NAMES,S.page)){
+  const hash=location.hash.slice(1)
+  S=hash==='journal/market'?{...defaults,page:'journal',marketView:true}:{...defaults,page:Object.hasOwn(LIVE_NAMES,hash)?hash:'live'}
+ }
  seedDesk($('publishedCloses')?.content.textContent)
  startDesk()
 }

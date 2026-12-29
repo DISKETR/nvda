@@ -37,7 +37,7 @@
   }
   if(!marketData&&!Object.keys(windows).length)return null
   return {date,windows,state:marketData?.state||null,market:regimes[marketData?.state]||null,
-   days:marketData?.metrics.days,explanation:marketData?env.reasons[0]:null,
+   days:marketData?.metrics.days,since:marketData?.since,explanation:marketData?env.reasons[0]:null,
    alignment:rs?.data?.alignment??'unknown'}
  }
  function get(raw,i){

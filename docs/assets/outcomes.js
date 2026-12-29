@@ -72,7 +72,7 @@ function evaluateBias(bias, asOf, source) {
 
 // One row per session, with each outcome kept separate from the original bias.
 // Unknown numeric observations are empty, never zero. No user notes are exported.
-function biasCsv(biases, asOf, source) {
+function biasCsv(biases, asOf, source, extra) {
   const data = source ? source.data : DATA
   if (asOf === undefined) asOf = data.length - 1
   if (!Number.isInteger(asOf) || asOf < 0 || !data.length) throw new RangeError('验证截止日无效')
@@ -81,6 +81,7 @@ function biasCsv(biases, asOf, source) {
   const rows = [['研判日', '验证截止日', '收盘价(USD)', '方向', '参与条件', '失效价(USD)', '已观察天数',
     ...[1, 3, 5].flatMap(n => labels.map(x => 'T+' + n + ' ' + x)),
     '期内最大不利偏移(%)', '最大不利日期', '收盘失效', '首次观察到失效日期', '复盘线索', '研判主因', '参与条件说明', '失效条件', '经营基本面', '市场定价', '交易行为', '事件驱动', '数据集', '规则版本']]
+  if (extra) rows[0].push(...extra.columns)
   const rate = n => n == null ? '' : n.toFixed(4)
   const safeText = s => {
     const value = String(s ?? '').replace(/[\t\r\n]+/g, ' ')
@@ -97,6 +98,7 @@ function biasCsv(biases, asOf, source) {
       ...o.horizons.flatMap(h => [h.date, rate(h.ret), rate(h.sox), rate(h.ixic), rate(h.exSOX), rate(h.exIXIC), h.verdict]),
       rate(o.mae), o.maeDate, status, o.breachDate, o.reason, safeText(b.why), safeText(b.reason), safeText(b.invalid),
       ...[0,1,2,3].map(j=>source?.public&&(j===0||j===3)?'未纳入':safeText(b.categories?.[j])), b.archive ? '内置历史样本' : source?.public ? '公开日线' : '本地日线', typeof biasVersion==='string'?biasVersion:''])
+    if (extra) rows.at(-1).push(...extra.values(b).map(safeText))
   }
   const quote = x => '"' + String(x ?? '').replaceAll('"', '""') + '"'
   return '\uFEFF' + rows.map(r => r.map(quote).join(',')).join('\r\n') + '\r\n'

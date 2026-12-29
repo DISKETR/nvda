@@ -96,8 +96,47 @@ function biasCsv(biases, asOf, source) {
       status === '不适用' ? null : b.stop, o.observed,
       ...o.horizons.flatMap(h => [h.date, rate(h.ret), rate(h.sox), rate(h.ixic), rate(h.exSOX), rate(h.exIXIC), h.verdict]),
       rate(o.mae), o.maeDate, status, o.breachDate, o.reason, safeText(b.why), safeText(b.reason), safeText(b.invalid),
-      ...[0,1,2,3].map(j=>safeText(b.categories?.[j])), b.archive ? '内置历史样本' : source?.public ? '公开日线' : '本地日线', typeof biasVersion==='string'?biasVersion:''])
+      ...[0,1,2,3].map(j=>source?.public&&(j===0||j===3)?'未纳入':safeText(b.categories?.[j])), b.archive ? '内置历史样本' : source?.public ? '公开日线' : '本地日线', typeof biasVersion==='string'?biasVersion:''])
   }
   const quote = x => '"' + String(x ?? '').replaceAll('"', '""') + '"'
   return '\uFEFF' + rows.map(r => r.map(quote).join(',')).join('\r\n') + '\r\n'
+}
+
+// The same signal dates must be observable at all three horizons before
+// comparing them. Keep the original per-horizon counts as a separate view.
+function horizonReview(history, source, cut, side=0) {
+  if (!Number.isInteger(cut) || cut < 0 || cut >= history.length || cut >= source.data.length)
+    throw new RangeError('验证截止日无效')
+  const sample = history.slice(20, cut + 1)
+    .filter(b => (b.dir === 1 || b.dir === -1) && (!side || b.dir === side))
+    .map(b => ({b, outcome:evaluateBias(b, cut, source)}))
+  const complete = sample.filter(({outcome:o}) => o.horizons.every(h => h.done && Number.isFinite(h.ret)))
+  const rates = rows => [1,3,5].map((n,j) => {
+    const valid = rows.map(r => r.outcome.horizons[j]).filter(h => h.done && Number.isFinite(h.ret))
+    return {n, total:valid.length, hits:valid.filter(h => h.verdict==='同向').length,
+      up:valid.filter(h => h.ret>0).length}
+  })
+  const transition = (start,end) => complete.filter(({outcome:o}) =>
+    o.horizons[0].verdict===start && o.horizons[2].verdict===end)
+  const breached = complete.filter(({outcome:o}) => o.breached===true)
+  const cases = {
+    complete,
+    faded:transition('同向','反向'),
+    reversed:transition('反向','同向'),
+    breached,
+    regained:breached.filter(({outcome:o}) => o.horizons[2].verdict==='同向'),
+    intact:complete.filter(({outcome:o}) => o.breached===false && o.horizons[2].verdict==='同向')
+  }
+  const levels = new Map()
+  for (const {b,outcome:o} of complete) {
+    if (o.breached===null) continue
+    const group = levels.get(b.prevRange) || {level:b.prevRange,count:0,breached:0,regained:0}
+    group.count++
+    if (o.breached) {
+      group.breached++
+      if (o.horizons[2].verdict==='同向') group.regained++
+    }
+    levels.set(b.prevRange,group)
+  }
+  return {matched:rates(complete), available:rates(sample), cases, levels:[...levels.values()], excluded:sample.length-complete.length}
 }

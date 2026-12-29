@@ -18,8 +18,13 @@ const showRate=v=>v==null?'—':'<span class="'+dailyTone(v)+'">'+signedRate(v)+
 const bDirs=['全部方向','偏多','偏空','中性','证据不足']
 const marketURL=t=>BENCH_URL(t==='SOX'?'%5ESOX':t==='IXIC'?'%5EIXIC':'NVDA')
 const marketLink=(b,t='NVDA')=>b.archive||usePublic()?link(marketURL(t),t+' 历史行情'):'<small>本地日线 · '+t+'</small>'
-function journalRows(series,filter=0){
- return series.slice(20).reverse().filter(b=>!filter||b.dir===[null,1,-1,0,null][filter])
+function journalRows(series,filter=0,path=S.casePick){
+ const scoped=S.page==='journal'&&usePublic()
+ const cut=scoped?reviewCut(series):series.length-1
+ if(scoped&&Object.hasOwn(reviewCases,path)&&filter<=2){
+  return reviewSet(series,cut,filter).cases[path].map(item=>item.b).reverse()
+ }
+ return series.slice(20,cut+1).reverse().filter(b=>!filter||b.dir===[null,1,-1,0,null][filter])
 }
 function datePicker(b,series,isJournal){
  const filter=isJournal?S.bFilter||0:0
@@ -29,20 +34,24 @@ function datePicker(b,series,isJournal){
   const next=rows[pos+offset],action=next?'data-do="session:'+next.i+'"':'disabled'
   return `<button type="button" class="icon${next?'':' endday'}" ${action} aria-label="${name}" title="${name}">${ic(glyph,17)}</button>`
  }
- const unit=filter?'条记录':'交易日'
+ const unit=filter||S.casePick?'条记录':'交易日'
  return `<div class="datepick">${step(1,'chevron-left','前一'+unit)}<select aria-label="选择交易日" data-c="tradeDay">${rows.map(a=>`<option value="${a.i}" ${a.i===b.i?'selected':''}>${a.date}</option>`).join('')}</select>${step(-1,'chevron-right','后一'+unit)}${btn('session:'+rows[0].i,'最近','more')}</div>`
 }
 function dailyHeader(){
  let local=useLocal(),b=biasNow(),series=seriesForPage(),isJournal=S.page==='journal'
+ const reviewing=usePublic()&&isJournal
+ const cut=reviewing?reviewCut(series):series.length-1
  return `<div class="dailyheader">
  <div class="twocol daily-hd"><div><h1>${isJournal?'逐日验证':'每日研判'} <span>NVDA</span>${usePublic()&&!isJournal?`<span class="decision-price">${bMoney(b.c)} ${showRate(b.move)}</span>`:''}</h1>
- <small>${local?'本地导入 · 量价与自填事件':usePublic()?'公开日线':'历史样本 · 规则重建'}　/　${isJournal?'验证截至 '+series.at(-1).date:b.date+' 常规收盘'}　·　美东时间</small></div>
+ <small>${local?'本地导入 · 量价与自填事件':usePublic()?'公开日线':'历史样本 · 规则重建'}　/　${isJournal?'验证截至 '+series[cut].date:b.date+' 常规收盘'}　·　美东时间</small></div>
  <div class="actions">
+ ${reviewing?btn('export',ic('download',14)+'导出列表','btn','导出当前筛选的全部页 CSV'):''}
  ${custom?seg('dataset',[LIVE?'公开日线':'内置样本','本地日线'],local?1:0):''}
  ${local?btn('appendClose',ic('plus',14)+'追加收盘','btn'):''}${btn('import',ic('upload',15)+'导入日线','btn')+btn('rules',ic('book-open',15)+'研判规则','btn')}
  </div></div>
  <div class="twocol daily-tabs">${seg('btab',['收盘判断','逐日验证'],isJournal?1:0)}
  ${datePicker(b,series,isJournal)}</div>
+ ${cut<series.length-1?`<div class="cut-note">历史回看 · 验证截至 ${series[cut].date} 收盘 ${more('reviewLatest','更新至最新收盘')}</div>`:''}
  </div>`
 }
 function dailyReport(b){
@@ -158,6 +167,7 @@ function resultView(b,o){
  <div class="resultbits"><div><small>最大不利偏移</small><strong>${o.mae===null?'—':fmt(o.mae)+'%'}</strong><small>${o.maeDate||'已观察 '+o.observed+' 日'}</small></div>
  <div><small>收盘失效位</small><strong>${bMoney(b.stop)}</strong><small>${b.dir?b.prevRange:'无方向判断'}</small></div>
  <div><small>失效检查</small><strong class="${o.breached?'gold':''}">${status}</strong><small>${o.breachDate||'已观察 '+o.observed+' / 5 日'}</small></div></div>
+ ${usePublic()?breachNote(b,o):''}
  <p class="hint">${o.reason}</p>
  <div class="footnote"><small>超额为个股减指数，单位 pp。方向只核对期末涨跌，失效单独记录。</small></div></section>`
 }
@@ -170,14 +180,20 @@ function bJournalPage(){
  const filter=S.bFilter||0,filtered=journalRows(seriesForPage(),filter)
  const pg=Math.max(0,Math.min(S.bPage||0,Math.ceil(filtered.length/10)-1))
  const rows=filtered.slice(pg*10,pg*10+10)
- const read=d=>evaluateBias(d,undefined,src)
- const summary=filtered.map(read)
+ const pub=usePublic()
+ const cut=pub?reviewCut(seriesForPage()):src.data.length-1
+ const read=d=>evaluateBias(d,cut,src)
+ const summary=pub?[]:filtered.map(read)
  const buckets=[0,1,2].map(j=>summary.map(o=>o.horizons[j]).filter(x=>['同向','反向','持平'].includes(x.verdict)))
- return dailyHeader()+`<div class="log-bar panel"><div><b>${filtered.length} 个交易日</b><small>${bDirs[filter]} · 不含 20 日预热期</small></div>${buckets.map((z,i)=>journalRate(z,[1,3,5][i])).join('')}
+ const header=pub?publicReview(cut,filter):`<div class="log-bar panel"><div><b>${filtered.length} 个交易日</b><small>${bDirs[filter]} · 不含 20 日预热期</small></div>${buckets.map((z,i)=>journalRate(z,[1,3,5][i])).join('')}
  ${btn('export',ic('download',15)+'导出 CSV','btn','导出全部日期与方向 CSV')}</div>
  ${!filter&&buckets[2].length?`<div class="baseline"><b>五日对照</b> 同一批 ${buckets[2].length} 个起点中，规则与后续方向一致 ${buckets[2].filter(x=>x.verdict==='同向').length} 次，始终判断上涨则一致 ${buckets[2].filter(x=>x.ret>0).length} 次。样本窗口重叠，不能据此推断未来表现。</div>`:''}
- <div class="b-columns logbody">
- <section class="panel j-list">${title('每日记录','T+1 / 3 / 5 为股价涨跌幅，点选日期核对方向',`<select data-c="bFilter" aria-label="方向筛选">${bDirs.map((t,i)=>`<option value="${i}" ${i===filter?'selected':''}>${t}</option>`).join('')}</select>`)}
+ `
+ const active=pub&&Object.hasOwn(reviewCases,S.casePick)
+ const subtitle=pub?'股价相对研判日的涨跌幅':'T+1 / 3 / 5 为股价涨跌幅，点选日期核对方向'
+ return dailyHeader()+header+`<div class="b-columns logbody">
+ <section id="reviewList" class="panel j-list">${title('每日记录'+(pub?' · '+filtered.length+' 条':''),subtitle,`<select data-c="bFilter" aria-label="方向筛选">${bDirs.map((t,i)=>`<option value="${i}" ${i===filter?'selected':''}>${t}</option>`).join('')}</select>`)}
+ ${active?`<div class="case-strip">${reviewCases[S.casePick]} ${btn('reviewCase:clear','清除'+ic('x',13),'more')}</div>`:''}
  ${rows.length?`<div class="jh"><span>日期</span><span>方向</span><span>T+1</span><span>T+3</span><span>T+5</span></div>${rows.map(d=>{let o=read(d);return btn('result:'+d.i,`<span>${bTick(d.date)}<small>${d.date.slice(0,4)}</small></span>${biasTag(d.name)}${o.horizons.map(h=>h.done?showRate(h.ret):'<span class="muted">—</span>').join('')}`,'jh jr '+(b===d?'current':''),d.date+' '+d.name)}).join('')}
  <div class="footnote">${btn('pg:'+(pg-1),ic('chevron-left',14)+'上一页','more '+(pg?'':'endday'))}<small>${pg+1} / ${Math.ceil(filtered.length/10)}　·　— 未到期</small>${btn('pg:'+(pg+1),'下一页'+arrow,'more '+((pg+1)*10>=filtered.length?'endday':''))}</div>`:empty('没有符合条件的研判','尝试查看全部方向',btn('allbias','重置筛选','btn'))}
  </section>
@@ -185,7 +201,7 @@ function bJournalPage(){
  <section class="panel prose">${title('复盘口径','只验证方向，参与条件供回看')}
  <p>基准为研判日收盘，分别与之后第 1、3、5 个交易日的收盘比较。中性、证据不足及未到期记录不进入同向率分母。</p>
  <p>偏多观察后续最低价，偏空观察后续最高价。盘中不利偏移与收盘越过失效位分开计算，失效后仍保留原窗口的涨跌。</p>
- <small>相邻窗口重叠。以上是固定规则的历史重建，未扣除滑点或交易成本，不能作为真实交易业绩。导出包含全部方向与日期。</small>
+ <small>相邻窗口重叠。以上是固定规则的历史重建，未扣除滑点或交易成本，不能作为真实交易业绩。${pub?'导出包含当前列表全部页，按验证截止日截断。':'导出包含全部方向与日期。'}</small>
  </section></div></div>`
 }
 function biasDialog(a){
@@ -232,12 +248,16 @@ function applyBiasCmd(a,v){
  switch(a){
  case 'appendClose':addClose();break
  case 'rules':case 'import':staged=null;biasDialog(a);break
- case 'export':dailyDownload(biasCsv(seq.slice(20),undefined,sourceForPage()),'NVDA-review-'+seq.at(-1).date+'.csv');break
+ case 'export':{
+  const cut=usePublic()?reviewCut(seq):seq.length-1
+  const items=usePublic()?journalRows(seq,S.bFilter).reverse():seq.slice(20)
+  dailyDownload(biasCsv(items,cut,sourceForPage()),'NVDA-review-'+seq[cut].date+'.csv');break
+ }
  case 'samplefile':dailyDownload(demoDailyCsv(),'NVDA-template.csv');break
  case 'myfile':if(custom)dailyDownload(custom.text,'NVDA-history.csv');break
  case 'usefile':
  if(staged){custom=staged;staged=null;const ok=save('dailyCSV',custom.text);hideModal();go('daily',0,{localData:true});toast(ok?'已保存到本地并重算研判':'仅本次会话有效，存储空间不足')}break
- case 'dataset':change({localData:!!i,bi:null,bPage:0,bFilter:0,zoom:{},openGroups:[]});break
+ case 'dataset':change({localData:!!i,reviewThrough:null,casePick:'',byWindow:false,bi:null,bPage:0,bFilter:0,zoom:{},openGroups:[]});break
  case 'btab':{let b=biasNow();if(S.page===(i?'journal':'daily'))break
  go(i?'journal':'daily',0,{localData:useLocal(),bi:b.i,bPage:Math.floor((seq.length-1-b.i)/10)});break}
  case 'session':case 'result':if(i>=20&&i<seq.length){
@@ -246,7 +266,7 @@ function applyBiasCmd(a,v){
  change({bi:i,zoom:{},bPage:Math.floor(pos/10)})
  if(a==='result'&&innerWidth<=960)$('journalDetail')?.scrollIntoView({block:'start'})}break
  case 'pg':if(i>=0){const filtered=journalRows(seq,S.bFilter);if(filtered[10*i])change({bPage:i,bi:filtered[10*i].i})}break
- case 'allbias':change({bFilter:0,bPage:0,bi:null});break
+ case 'allbias':if(usePublic())selectReview(0);else change({bFilter:0,bPage:0,bi:null});break
  }
 }
 document.addEventListener('toggle',e=>{
@@ -262,14 +282,8 @@ function biasStats(hist,src,limit,side=0){
  return {n:dir5.length,hits:dir5.filter(v=>v.verdict==='同向').length,up:dir5.filter(v=>v.ret>0).length}
 }
 function validationLine(b){
+ if(usePublic())return dailyReview(b)
  const v=biasStats(seriesForPage(),sourceForPage(),b.i)
- if(usePublic()){
-  const same=b.dir?biasStats(seriesForPage(),sourceForPage(),b.i,b.dir):null
-  const desc=!same?'本日中性，不计入方向统计。':!same.n?'此前没有已满 5 日的同类判断。':
-    `此前 ${same.n} 次${b.name}中，${same.hits} 次在 5 日后${b.dir>0?'高于':'低于'}原收盘价（${fmt(100*same.hits/same.n,1)}%）。`
-  return `<div class="b-past"><div><b>历史验证 · T+5</b> ${btn('verifySide',(b.dir?'核查'+b.name+'记录':'逐日核查')+arrow,'more')}</div>
-   <p>${desc}</p><small>${v.n?'全部多空判断同向 '+v.hits+' / '+v.n+'。':''}仅统计截至所选日已到期的记录，窗口有重叠。</small></div>`
- }
  return `<div class="b-past"><div><b>历史验证 · T+5</b> ${btn('btab:1','逐日核查'+arrow,'more')}</div>
  ${v.n?`<p>此前 ${v.n} 次判断已满五日，${v.hits} 次方向正确。同一批日期若始终看涨，则正确 ${v.up} 次。</p>`:'<p>当前尚无方向明确且已满五日的样本。</p>'}
  <small>样本窗口重叠，未证明规则有预测优势。</small></div>`

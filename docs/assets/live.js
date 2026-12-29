@@ -69,9 +69,18 @@ function liveCommand(a,v){
   }
   return true
  case 'verifySide':{
-  const b=biasNow(),bFilter=b.dir===1?1:b.dir===-1?2:0
-  const pos=journalRows(seriesForPage(),bFilter).findIndex(x=>x.i===b.i)
-  if(pos>=0)go('journal',0,{bi:b.i,bFilter,bPage:Math.floor(pos/10)})
+  const b=biasNow(),bFilter=v===undefined?(b.dir===1?1:b.dir===-1?2:0):+v
+  const matches=journalRows(seriesForPage().slice(0,b.i+1),bFilter)
+  go('journal',0,{bi:matches[0]?.i,bFilter,reviewThrough:b.i<synced.biases.length-1?b.date:null})
+  return true
+ }
+ case 'reviewSide':selectReview(+v);return true
+ case 'reviewMode':change({byWindow:v==='1'});return true
+ case 'reviewLatest':change({reviewThrough:null,bi:null,bPage:0,bFilter:0,casePick:''});return true
+ case 'reviewCase':{
+  const path=v==='clear'||S.casePick===v?'':v
+  const filter=S.bFilter===1||S.bFilter===2?S.bFilter:0
+  selectReview(filter,path)
   return true
  }
  case 'peer':{
@@ -251,13 +260,19 @@ function rememberClose(){
  if(synced)S.publicDay=synced.biases[S.bi]?.date
 }
 function restoreClose(){
- if(!S.publicDay||!synced||S.localData||!['daily','journal'].includes(S.page))return
+ if(!synced||S.localData||!['daily','journal'].includes(S.page))return
+ if(S.reviewThrough&&synced.biases.findIndex(b=>b.date===S.reviewThrough)<20){
+  S.reviewThrough=null;S.casePick='';S.publicDay=null;S.bi=null;S.bFilter=0;S.bPage=0
+  toast('原截止日已超出可见区间，已切换至最近收盘。')
+  replace();return
+ }
+ if(!S.publicDay)return
  let i=synced.biases.findIndex(x=>x.date===S.publicDay)
- if(i<20){S.bFilter=0;i=synced.biases.length-1;toast('原日期已超出可见区间，已切换至最近收盘。')}
+ if(i<20){S.bFilter=0;S.casePick='';i=S.reviewThrough?reviewCut(synced.biases):synced.biases.length-1;toast('原日期已超出可见区间，已切换至最近收盘。')}
  S.bi=i
- const list=synced.biases.slice(20).reverse().filter(x=>!S.bFilter||x.dir===[null,1,-1,0,null][S.bFilter])
+ const list=S.page==='journal'&&typeof journalRows==='function'?journalRows(synced.biases,S.bFilter):synced.biases.slice(20).reverse()
  const pos=list.findIndex(x=>x.i===i)
- if(pos<0){S.bFilter=0;S.bPage=Math.floor((synced.biases.length-1-i)/10)}
+ if(pos<0){S.bFilter=0;S.casePick='';S.bPage=Math.floor(((S.reviewThrough?reviewCut(synced.biases):synced.biases.length-1)-i)/10)}
  else S.bPage=Math.floor(pos/10)
  replace()
 }

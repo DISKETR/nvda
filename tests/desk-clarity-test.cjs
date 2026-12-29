@@ -4,7 +4,7 @@ const fs = require('node:fs')
 const vm = require('node:vm')
 const path = require('node:path')
 const read = file => fs.readFileSync(path.join(__dirname,'../docs',file),'utf8')
-const scripts=['data','finance','fields','model','macro','import','outcomes','bias','daily','market-adapter','evidence','live']
+const scripts=['data','finance','fields','model','macro','import','outcomes','bias','horizons','daily','market-adapter','evidence','live']
 vm.runInNewContext(scripts.map(k=>read('assets/'+k+'.js')).join('\n')+`
 const LIVE=true
 S.page='live'
@@ -25,7 +25,7 @@ for (const b of hist.slice(20)) {
   const stats=biasStats(hist,src,b.i,side)
   assert.equal(stats.n,eligible.length)
   assert.equal(stats.hits,eligible.filter(x=>(hist[x.i+5].c-x.c)*x.dir>0).length)
-  if(side&&side===b.dir&&stats.n)assert.ok(validationLine(b).includes(stats.n+' 次'+b.name+'中，'+stats.hits+' 次'))
+  if(side&&side===b.dir&&stats.n)assert.ok(validationLine(b).includes('T+5 同向 '+stats.hits+' 次，共 '+stats.n+' 次'))
  }
 }
 assert.doesNotMatch(volumeRatio({ratio:.9999}),/1\\.00/)
